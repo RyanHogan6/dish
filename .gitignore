@@ -1,0 +1,25 @@
+# Photos, EEG, cached features, and tokens stay out of git.
+data/
+results/
+third_party/
+*.npy
+*.npz
+*.zip
+*.jpg
+*.jpeg
+*.png
+*.pt
+*.pth
+*.bin
+*.safetensors
+.env
+.env.*
+**/secrets*
+**/*token*
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.DS_Store

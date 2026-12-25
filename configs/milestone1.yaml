@@ -1,0 +1,109 @@
+# Milestone 1: pair THINGS-EEG2 photos with person-1 EEG and run Experiment 0.
+# Every numeric setting lives here. Do not hard-code tokens.
+
+seed: 0
+
+paths:
+  project_root: .
+  data_dir: data
+  raw_dir: data/raw
+  extracted_dir: data/extracted
+  cache_dir: data/cache
+  results_dir: results
+  figures_dir: results/figures
+
+download:
+  image_set_node: y63gw
+  eeg_node: anp5v
+  files:
+    - name: LICENSE.txt
+      url: https://osf.io/download/3765v/
+      bytes: 3159
+    - name: image_metadata.npy
+      url: https://osf.io/download/qkgtf/
+      bytes: 656579
+    - name: test_images.zip
+      url: https://osf.io/download/znu7b/
+      bytes: 8129948
+    - name: training_images.zip
+      url: https://osf.io/download/3v527/
+      bytes: 655039265
+    - name: sub-01.zip
+      url: https://osf.io/download/nb8wr/
+      bytes: 1071722467
+  expected_total_bytes: 1735551418
+
+dataset:
+  name: things-eeg2
+  subject: sub-01
+  n_channels: 17
+  n_train_images: 16540
+  n_test_images: 200
+  n_train_concepts: 1654
+  n_test_concepts: 200
+  images_per_train_concept: 10
+  train_repeats: 4
+  test_repeats: 80
+  n_timepoints: 100
+  sampling_hz: 100
+  training_images_dirname: training_images
+  test_images_dirname: test_images
+  metadata_filename: image_metadata.npy
+  license_filename: LICENSE.txt
+  eeg_zip_filename: sub-01.zip
+  eeg_train_filename: preprocessed_eeg_training.npy
+  eeg_test_filename: preprocessed_eeg_test.npy
+  forbidden_standins:
+    - mnist
+    - digits
+    - sklearn.datasets
+
+encoder:
+  name: dinov2
+  model_id: facebook/dinov2-small
+  feature: class_token
+  feature_dim: 384
+  image_size: 224
+  batch_size: 16
+  device: auto
+  cache_filename: dinov2_small_cls.npy
+  # Token is read from the environment only if the host already has one.
+  token_env_vars:
+    - HF_TOKEN
+    - HUGGING_FACE_HUB_TOKEN
+
+image_features:
+  pca_dim: 64
+  scale_min: 0.0
+  scale_max: 1.0
+
+eeg:
+  window_start_ms: 70
+  window_end_ms: 200
+  pca_dim: 64
+  time_unit_seconds_if_max_abs_below: 10.0
+
+split:
+  # Official THINGS-EEG2 test concepts do not overlap training concepts.
+  held_out: official_test
+  group_by: concept
+
+ridge:
+  alpha: 100.0
+  fit_intercept: true
+
+experiment0:
+  accuracy_metric: pearson
+  shuffle_training_pairing: true
+  # Real pairing must beat chance; shuffled pairing must fall to chance.
+  chance_abs_max: 0.05
+  real_minus_shuffled_min: 0.02
+  n_example_photos: 4
+  example_split: train
+  example_indices: [0, 10, 100, 1000]
+
+figures:
+  dpi: 140
+  photo_eeg_filename: milestone1-photos-eeg.png
+  accuracy_filename: milestone1-accuracy-over-time.png
+  shuffled_filename: milestone1-accuracy-shuffled.png

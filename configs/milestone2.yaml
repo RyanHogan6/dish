@@ -1,0 +1,109 @@
+# Milestone 2: untaught simulated dish on THINGS-EEG2 photos.
+# Every numeric setting lives here. Do not hard-code tokens.
+
+seed: 0
+
+paths:
+  project_root: .
+  data_dir: data
+  raw_dir: data/raw
+  extracted_dir: data/extracted
+  cache_dir: data/cache
+  results_dir: results
+  figures_dir: results/figures
+
+dataset:
+  name: things-eeg2
+  subject: sub-01
+  n_channels: 17
+  n_train_images: 16540
+  n_test_images: 200
+  n_train_concepts: 1654
+  n_test_concepts: 200
+  images_per_train_concept: 10
+  train_repeats: 4
+  test_repeats: 80
+  n_timepoints: 100
+  sampling_hz: 100
+  training_images_dirname: training_images
+  test_images_dirname: test_images
+  metadata_filename: image_metadata.npy
+  license_filename: LICENSE.txt
+  eeg_zip_filename: sub-01.zip
+  eeg_train_filename: preprocessed_eeg_training.npy
+  eeg_test_filename: preprocessed_eeg_test.npy
+  forbidden_standins:
+    - mnist
+    - digits
+    - sklearn.datasets
+
+encoder:
+  name: dinov3
+  model_id: dinov3_vits16_pretrain_lvd1689m
+  hub_name: dinov3_vits16
+  repo_dir: third_party/dinov3
+  checkpoint_filename: dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  checkpoint_path: data/weights/dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  checkpoint_env_var: DINOV3_CHECKPOINT
+  feature: class_token
+  feature_dim: 384
+  image_size: 224
+  batch_size: 16
+  device: auto
+  cache_filename: dinov3_vits16_cls.npy
+  token_env_vars:
+    - HF_TOKEN
+    - HUGGING_FACE_HUB_TOKEN
+
+image_features:
+  pca_dim: 64
+  scale_min: 0.0
+  scale_max: 1.0
+
+eeg:
+  window_start_ms: 70
+  window_end_ms: 200
+  pca_dim: 64
+  time_unit_seconds_if_max_abs_below: 10.0
+
+split:
+  held_out: official_test
+  group_by: concept
+
+ridge:
+  alpha: 100.0
+  fit_intercept: true
+
+dish:
+  grid_rows: 16
+  grid_cols: 16
+  n_pads: 64
+  frac_exc: 0.8
+  conn_lambda: 0.25
+  mean_in_degree: 24
+  w_exc: 1.6
+  w_inh: 4.0
+  tau_syn: 5.0
+  noise_exc: 3.0
+  noise_inh: 2.0
+  dt: 1.0
+  n_steps: 40
+  warmup_steps: 20
+  max_rate_hz: 80
+  pulse_amplitude: 18.0
+  pad_spread: 0.18
+  batch_size: 64
+  spike_cache_train: data/cache/dish_train_spikes.npy
+  spike_cache_test: data/cache/dish_test_spikes.npy
+
+experiment0:
+  accuracy_metric: pearson
+  shuffle_training_pairing: true
+  chance_abs_max: 0.05
+  real_minus_shuffled_min: 0.02
+
+figures:
+  dpi: 140
+  comparison_filename: milestone2-dish-vs-no-dish.png
+  dish_accuracy_filename: milestone2-dish-accuracy-over-time.png
+  shuffled_filename: milestone2-dish-accuracy-shuffled.png
