@@ -1,0 +1,521 @@
+{
+  "experiment": "vae_repair_score",
+  "vae_fix": {
+    "beta": 0.01,
+    "trained_on": "fit_concepts",
+    "selected_by": "validation_reconstruction",
+    "best_val_recon_mse": 0.016458759718772135,
+    "test_recon_mse": 0.016627959609031677,
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.05310759989496989,
+        "val_recon_mse": 0.03298758688298139
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.03565559028369239,
+        "val_recon_mse": 0.027315745425946784
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.031192154711128302,
+        "val_recon_mse": 0.022474863892703346
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.02930448509943791,
+        "val_recon_mse": 0.02090921821242029
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.028420679494101778,
+        "val_recon_mse": 0.020115752147905754
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.02782791942103296,
+        "val_recon_mse": 0.019871506293614706
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.027386304755241443,
+        "val_recon_mse": 0.018795999333713995
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.027170385194257792,
+        "val_recon_mse": 0.01841713041744449
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.02696086202039678,
+        "val_recon_mse": 0.018594736353014455
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.026767952813424617,
+        "val_recon_mse": 0.017957859109296943
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.026612636513817005,
+        "val_recon_mse": 0.017997143148924366
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.026522527982154463,
+        "val_recon_mse": 0.01775334367697889
+      },
+      {
+        "epoch": 13,
+        "train_loss": 0.02645862190068787,
+        "val_recon_mse": 0.01764726111383149
+      },
+      {
+        "epoch": 14,
+        "train_loss": 0.026338077301525663,
+        "val_recon_mse": 0.01750616837405797
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.026325094632995434,
+        "val_recon_mse": 0.017637766775759782
+      },
+      {
+        "epoch": 16,
+        "train_loss": 0.02620733129736195,
+        "val_recon_mse": 0.01746932955853867
+      },
+      {
+        "epoch": 17,
+        "train_loss": 0.026143791122186896,
+        "val_recon_mse": 0.017383848839637006
+      },
+      {
+        "epoch": 18,
+        "train_loss": 0.025930861934510052,
+        "val_recon_mse": 0.017098684006116607
+      },
+      {
+        "epoch": 19,
+        "train_loss": 0.02588070605873552,
+        "val_recon_mse": 0.016966861682859335
+      },
+      {
+        "epoch": 20,
+        "train_loss": 0.02574188970666156,
+        "val_recon_mse": 0.016832732540188414
+      },
+      {
+        "epoch": 21,
+        "train_loss": 0.025648308312918387,
+        "val_recon_mse": 0.01695460918500568
+      },
+      {
+        "epoch": 22,
+        "train_loss": 0.025518619558877416,
+        "val_recon_mse": 0.016949356387961995
+      },
+      {
+        "epoch": 23,
+        "train_loss": 0.02543591180991413,
+        "val_recon_mse": 0.01683482930741527
+      },
+      {
+        "epoch": 24,
+        "train_loss": 0.025384685661420863,
+        "val_recon_mse": 0.016692287994153572
+      },
+      {
+        "epoch": 25,
+        "train_loss": 0.025311283353302214,
+        "val_recon_mse": 0.01660974915506262
+      },
+      {
+        "epoch": 26,
+        "train_loss": 0.025302193851934537,
+        "val_recon_mse": 0.01657446000160593
+      },
+      {
+        "epoch": 27,
+        "train_loss": 0.025237907440616533,
+        "val_recon_mse": 0.016458759718772135
+      },
+      {
+        "epoch": 28,
+        "train_loss": 0.025209808053496558,
+        "val_recon_mse": 0.016575646951343073
+      },
+      {
+        "epoch": 29,
+        "train_loss": 0.025213732997066956,
+        "val_recon_mse": 0.01656628869022384
+      },
+      {
+        "epoch": 30,
+        "train_loss": 0.02513227756652567,
+        "val_recon_mse": 0.016753288593256112
+      }
+    ]
+  },
+  "categories": [
+    "food",
+    "animal",
+    "clothing",
+    "container",
+    "electronic device",
+    "tool",
+    "vehicle",
+    "sports equipment",
+    "home decor",
+    "plant"
+  ],
+  "n_train_category_photos": 8210,
+  "n_test_category_photos": 153,
+  "methods": {
+    "dino": {
+      "no_dish_eeg_r": 0.4899544150376546,
+      "dish_eeg_r": 0.32526953310655865,
+      "eeg_share_kept": 0.6638771345321189,
+      "no_dish_category_accuracy": 0.6013071895424836,
+      "dish_category_accuracy": 0.5494553376906317,
+      "category_share_kept": 0.9137681159420289
+    },
+    "vae": {
+      "no_dish_eeg_r": 0.17489511941186928,
+      "dish_eeg_r": 0.07714563193459026,
+      "eeg_share_kept": 0.4410965394232423,
+      "no_dish_category_accuracy": 0.4444444444444444,
+      "dish_category_accuracy": 0.29891067538126365,
+      "category_share_kept": 0.6725490196078432
+    },
+    "pixel_pca": {
+      "no_dish_eeg_r": 0.15323554979204698,
+      "dish_eeg_r": 0.09296759635092847,
+      "eeg_share_kept": 0.6066973132350358,
+      "no_dish_category_accuracy": 0.43137254901960786,
+      "dish_category_accuracy": 0.31677559912854025,
+      "category_share_kept": 0.7343434343434342
+    }
+  },
+  "dish_rows": [
+    {
+      "method": "dino",
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "eeg_r": 0.3246313831941965,
+      "category_accuracy": 0.5555555555555556
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "eeg_r": 0.3288084982571487,
+      "category_accuracy": 0.5620915032679739
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "eeg_r": 0.3159518423842181,
+      "category_accuracy": 0.5490196078431373
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "eeg_r": 0.3289272296823341,
+      "category_accuracy": 0.6078431372549019
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "eeg_r": 0.3383112323062631,
+      "category_accuracy": 0.5359477124183006
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "eeg_r": 0.3317217885876573,
+      "category_accuracy": 0.5228758169934641
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "eeg_r": 0.32537767567761106,
+      "category_accuracy": 0.5163398692810458
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "eeg_r": 0.32569978842230946,
+      "category_accuracy": 0.5490196078431373
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "eeg_r": 0.3263284460910008,
+      "category_accuracy": 0.5490196078431373
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "eeg_r": 0.30935520864000476,
+      "category_accuracy": 0.5424836601307189
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "eeg_r": 0.3113678881502907,
+      "category_accuracy": 0.5882352941176471
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "eeg_r": 0.3295054003215004,
+      "category_accuracy": 0.5490196078431373
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "eeg_r": 0.3152620325151754,
+      "category_accuracy": 0.5555555555555556
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "eeg_r": 0.3326667149336345,
+      "category_accuracy": 0.5359477124183006
+    },
+    {
+      "method": "dino",
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "eeg_r": 0.33512786743503503,
+      "category_accuracy": 0.5228758169934641
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "eeg_r": 0.09582664405383592,
+      "category_accuracy": 0.27450980392156865
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "eeg_r": 0.07816289316552714,
+      "category_accuracy": 0.2679738562091503
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "eeg_r": 0.09252962975386482,
+      "category_accuracy": 0.27450980392156865
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "eeg_r": 0.0705931502669187,
+      "category_accuracy": 0.3006535947712418
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "eeg_r": 0.08035782582412829,
+      "category_accuracy": 0.30718954248366015
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "eeg_r": 0.0880558038620756,
+      "category_accuracy": 0.26143790849673204
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "eeg_r": 0.0799064261369556,
+      "category_accuracy": 0.3202614379084967
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "eeg_r": 0.07105486659425013,
+      "category_accuracy": 0.32679738562091504
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "eeg_r": 0.08129680750972076,
+      "category_accuracy": 0.28104575163398693
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "eeg_r": 0.06357455515646258,
+      "category_accuracy": 0.3006535947712418
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "eeg_r": 0.08156133330839806,
+      "category_accuracy": 0.33986928104575165
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "eeg_r": 0.04735392461763471,
+      "category_accuracy": 0.35947712418300654
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "eeg_r": 0.07857642524955352,
+      "category_accuracy": 0.32679738562091504
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "eeg_r": 0.0686068181635498,
+      "category_accuracy": 0.29411764705882354
+    },
+    {
+      "method": "vae",
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "eeg_r": 0.07972737535597811,
+      "category_accuracy": 0.24836601307189543
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "eeg_r": 0.09647842738003705,
+      "category_accuracy": 0.35294117647058826
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "eeg_r": 0.10263039366609586,
+      "category_accuracy": 0.35294117647058826
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "eeg_r": 0.0836235185937556,
+      "category_accuracy": 0.35294117647058826
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "eeg_r": 0.10726646985673001,
+      "category_accuracy": 0.32679738562091504
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "eeg_r": 0.11265404653582796,
+      "category_accuracy": 0.3202614379084967
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "eeg_r": 0.0931032380254734,
+      "category_accuracy": 0.33986928104575165
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "eeg_r": 0.06054680676740681,
+      "category_accuracy": 0.27450980392156865
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "eeg_r": 0.12721448953492107,
+      "category_accuracy": 0.3137254901960784
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "eeg_r": 0.06956871603242867,
+      "category_accuracy": 0.2679738562091503
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "eeg_r": 0.10016580179603676,
+      "category_accuracy": 0.3006535947712418
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "eeg_r": 0.09205443414239549,
+      "category_accuracy": 0.35947712418300654
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "eeg_r": 0.0889084645717126,
+      "category_accuracy": 0.2875816993464052
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "eeg_r": 0.09033680649063694,
+      "category_accuracy": 0.3006535947712418
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "eeg_r": 0.09070622455502682,
+      "category_accuracy": 0.3006535947712418
+    },
+    {
+      "method": "pixel_pca",
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "eeg_r": 0.07925610731544211,
+      "category_accuracy": 0.3006535947712418
+    }
+  ],
+  "seconds": 3155.118155002594,
+  "gpu_cost_usd": 0.8676574926257135
+}

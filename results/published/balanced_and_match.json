@@ -1,0 +1,22 @@
+{
+  "dino": {
+    "no_dish_eeg_r": 0.4899542439725065,
+    "no_dish_balanced_accuracy": 0.36037593984962407,
+    "category_alpha": 1.0
+  },
+  "vae": {
+    "no_dish_eeg_r": 0.17726937734381268,
+    "no_dish_balanced_accuracy": 0.20585839598997496,
+    "category_alpha": 1.0
+  },
+  "pixel_pca": {
+    "no_dish_eeg_r": 0.16154937675231,
+    "no_dish_balanced_accuracy": 0.21096491228070174,
+    "category_alpha": 1.0
+  },
+  "match": {
+    "vae_val_eeg": 0.08456059180455733,
+    "k": 1,
+    "trimmed_val_eeg": 0.12366780195620962
+  }
+}

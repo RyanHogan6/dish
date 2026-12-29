@@ -1,0 +1,13 @@
+{
+  "clean_pulse_test_dino_r": 0.34565848525199727,
+  "pulse_alpha": 1.0,
+  "pulse_pca_explained_variance": 0.8926113247871399,
+  "target_pca_explained_variance": 0.958251953125,
+  "mean_photo_test_mse": 0.06095181033015251,
+  "pca64_test_mse": 0.013848298229277134,
+  "vae_test_mse": 0.04598193243145943,
+  "vae_mean_kl": 0.01233546994626522,
+  "vae_active_units_std_gt_0_01": 61,
+  "vae_mu_std_median": 0.023520521819591522,
+  "vae_beats_pca_recon": false
+}

@@ -1,0 +1,1719 @@
+{
+  "stage": 3,
+  "stopped_after": "stage3",
+  "test_photos_scored_once": true,
+  "swap_noise_seeds": [
+    11
+  ],
+  "swap_note": "Swap used noise seed 11 and all three adapter seeds so the full test stayed under the $4 cap. Main DINOv3 and EEG scores used noise seeds 11, 22 and 33.",
+  "main_rows": [
+    {
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.2785238496086448,
+      "test_eeg_r": 0.3246313831941965,
+      "firing_rate": 2.0223069190979004,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3384776132303351,
+      "test_eeg_r": 0.3421709763173005,
+      "firing_rate": 1.9661686420440674,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3270974822207411,
+      "test_eeg_r": 0.37884695694733633,
+      "firing_rate": 2.031801223754883,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.34745915686348305,
+      "test_eeg_r": 0.36120148116310363,
+      "firing_rate": 1.9839431047439575,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.33304267321786796,
+      "test_eeg_r": 0.38022931268939997,
+      "firing_rate": 2.030059576034546,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.32799672495128523,
+      "test_eeg_r": 0.3494966174450283,
+      "firing_rate": 1.9981987476348877,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.32587157098165553,
+      "test_eeg_r": 0.37327572711605345,
+      "firing_rate": 2.027989387512207,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.2796889345386092,
+      "test_eeg_r": 0.3288084982571487,
+      "firing_rate": 2.021531105041504,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3480794562860371,
+      "test_eeg_r": 0.347230125026098,
+      "firing_rate": 1.960996150970459,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.32950428969758566,
+      "test_eeg_r": 0.37524037001843186,
+      "firing_rate": 2.032472848892212,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3437240387060571,
+      "test_eeg_r": 0.35786346880098036,
+      "firing_rate": 1.9891808032989502,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3363527249651824,
+      "test_eeg_r": 0.3566660806224,
+      "firing_rate": 2.024395704269409,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3305034789134206,
+      "test_eeg_r": 0.35141907123595206,
+      "firing_rate": 1.9928548336029053,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3372675316223597,
+      "test_eeg_r": 0.3757319222147217,
+      "firing_rate": 2.0279979705810547,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.2753481105862966,
+      "test_eeg_r": 0.3159518423842181,
+      "firing_rate": 2.0219032764434814,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.33955110822132883,
+      "test_eeg_r": 0.32540756919484454,
+      "firing_rate": 1.9797418117523193,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.32858452824838685,
+      "test_eeg_r": 0.3813340543653974,
+      "firing_rate": 2.0322418212890625,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.34156958261198667,
+      "test_eeg_r": 0.34386893108227995,
+      "firing_rate": 1.987977385520935,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3365165572435696,
+      "test_eeg_r": 0.37134422427750385,
+      "firing_rate": 2.0291080474853516,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.33339664659667645,
+      "test_eeg_r": 0.3457047952888558,
+      "firing_rate": 1.993347406387329,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.32969784194571045,
+      "test_eeg_r": 0.3867151077548563,
+      "firing_rate": 2.0274598598480225,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.27545424888672104,
+      "test_eeg_r": 0.3289272296823341,
+      "firing_rate": 1.9188432693481445,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3426417489771455,
+      "test_eeg_r": 0.32793675192169236,
+      "firing_rate": 1.8797667026519775,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3278943159472119,
+      "test_eeg_r": 0.3470660557920447,
+      "firing_rate": 1.9188921451568604,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.34213258799418367,
+      "test_eeg_r": 0.3532415825435102,
+      "firing_rate": 1.891685128211975,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.32488666045645087,
+      "test_eeg_r": 0.3360917264439669,
+      "firing_rate": 1.8754079341888428,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3332888969543305,
+      "test_eeg_r": 0.34228336410240734,
+      "firing_rate": 1.9004806280136108,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3177485382639154,
+      "test_eeg_r": 0.34494666818817116,
+      "firing_rate": 1.8690993785858154,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.28195424301678423,
+      "test_eeg_r": 0.3383112323062631,
+      "firing_rate": 1.9167827367782593,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3356326743767682,
+      "test_eeg_r": 0.3193803584639546,
+      "firing_rate": 1.878808617591858,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3262346886812674,
+      "test_eeg_r": 0.33794701801360855,
+      "firing_rate": 1.9102874994277954,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3465417844712407,
+      "test_eeg_r": 0.34962630835701525,
+      "firing_rate": 1.8910090923309326,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3129000251725095,
+      "test_eeg_r": 0.3427440113578416,
+      "firing_rate": 1.8922982215881348,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3247561007373868,
+      "test_eeg_r": 0.3430545757019226,
+      "firing_rate": 1.8877007961273193,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3271722551073988,
+      "test_eeg_r": 0.34263160408635435,
+      "firing_rate": 1.8782920837402344,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.270198550249216,
+      "test_eeg_r": 0.3317217885876573,
+      "firing_rate": 1.9174283742904663,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3295689002599469,
+      "test_eeg_r": 0.33755385170530083,
+      "firing_rate": 1.8927170038223267,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.32582137036111597,
+      "test_eeg_r": 0.3494273730503631,
+      "firing_rate": 1.9185601472854614,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3411366653424431,
+      "test_eeg_r": 0.3470092952532359,
+      "firing_rate": 1.8866742849349976,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3218703475599278,
+      "test_eeg_r": 0.3516551499273592,
+      "firing_rate": 1.8787933588027954,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.33419807385834,
+      "test_eeg_r": 0.3388775306924958,
+      "firing_rate": 1.893653392791748,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3163629826067541,
+      "test_eeg_r": 0.3480284048870182,
+      "firing_rate": 1.8914051055908203,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.272501551431399,
+      "test_eeg_r": 0.32537767567761106,
+      "firing_rate": 1.9283181428909302,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.34726913855294644,
+      "test_eeg_r": 0.32001863444843476,
+      "firing_rate": 1.8909744024276733,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3366331218310764,
+      "test_eeg_r": 0.3436701760521229,
+      "firing_rate": 1.950268030166626,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.34244236133425104,
+      "test_eeg_r": 0.3533597083917396,
+      "firing_rate": 1.8987369537353516,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.32913287113273526,
+      "test_eeg_r": 0.3445432164921393,
+      "firing_rate": 1.7557584047317505,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3180025158732794,
+      "test_eeg_r": 0.3490550553493441,
+      "firing_rate": 1.8828743696212769,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.33217235490897457,
+      "test_eeg_r": 0.3358044560638711,
+      "firing_rate": 1.9496777057647705,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.2639311279126402,
+      "test_eeg_r": 0.32569978842230946,
+      "firing_rate": 1.9289886951446533,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3434964951609756,
+      "test_eeg_r": 0.3343211848273836,
+      "firing_rate": 1.8888726234436035,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.33991492873415824,
+      "test_eeg_r": 0.3454183623235184,
+      "firing_rate": 1.9503037929534912,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3432224200049263,
+      "test_eeg_r": 0.3524922659944548,
+      "firing_rate": 1.8929611444473267,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3221824670399499,
+      "test_eeg_r": 0.3412834031330685,
+      "firing_rate": 1.737623691558838,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.32760978558989623,
+      "test_eeg_r": 0.3541701112228419,
+      "firing_rate": 1.8919965028762817,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3417393642084986,
+      "test_eeg_r": 0.3363918528373346,
+      "firing_rate": 1.9494694471359253,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.27169857027185845,
+      "test_eeg_r": 0.3263284460910008,
+      "firing_rate": 1.9284104108810425,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3394506985465052,
+      "test_eeg_r": 0.3408381206201178,
+      "firing_rate": 1.8892860412597656,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3375720139196374,
+      "test_eeg_r": 0.3453960591462,
+      "firing_rate": 1.9496798515319824,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3505503145311091,
+      "test_eeg_r": 0.3548237704818532,
+      "firing_rate": 1.893772840499878,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3312665310652987,
+      "test_eeg_r": 0.3477451819382128,
+      "firing_rate": 1.7203158140182495,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.33503808208300345,
+      "test_eeg_r": 0.3574533102944181,
+      "firing_rate": 1.8971017599105835,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.33930995001667025,
+      "test_eeg_r": 0.339644698398842,
+      "firing_rate": 1.9491156339645386,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.25978407687530264,
+      "test_eeg_r": 0.30935520864000476,
+      "firing_rate": 1.9043989181518555,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.34183312788722964,
+      "test_eeg_r": 0.33151477900863496,
+      "firing_rate": 1.8560655117034912,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3348191314903256,
+      "test_eeg_r": 0.3454761965166511,
+      "firing_rate": 1.9048068523406982,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3342429550923584,
+      "test_eeg_r": 0.3531462986691534,
+      "firing_rate": 1.8614431619644165,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.34316604830016606,
+      "test_eeg_r": 0.3438041205321195,
+      "firing_rate": 1.8972525596618652,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3296994653959395,
+      "test_eeg_r": 0.3314436374162137,
+      "firing_rate": 1.844996690750122,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.33109773569764755,
+      "test_eeg_r": 0.34930994662245235,
+      "firing_rate": 1.8970659971237183,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.26459667743813825,
+      "test_eeg_r": 0.3113678881502907,
+      "firing_rate": 1.9037033319473267,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.33832934851378815,
+      "test_eeg_r": 0.3260559039965574,
+      "firing_rate": 1.8524250984191895,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3398971780020716,
+      "test_eeg_r": 0.3646115224583163,
+      "firing_rate": 1.9057345390319824,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3424948230632583,
+      "test_eeg_r": 0.3401319985461684,
+      "firing_rate": 1.8579665422439575,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.34708531236034984,
+      "test_eeg_r": 0.354137144906295,
+      "firing_rate": 1.8984440565109253,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.32312211630114096,
+      "test_eeg_r": 0.33372561992489624,
+      "firing_rate": 1.8387749195098877,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3212592982691697,
+      "test_eeg_r": 0.3432933162102287,
+      "firing_rate": 1.8999391794204712,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.27148103214245084,
+      "test_eeg_r": 0.3295054003215004,
+      "firing_rate": 1.9028114080429077,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.33872444929228673,
+      "test_eeg_r": 0.34495762374404615,
+      "firing_rate": 1.8556944131851196,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.33816471135413884,
+      "test_eeg_r": 0.348076472123166,
+      "firing_rate": 1.9067144393920898,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.33897360028123874,
+      "test_eeg_r": 0.35135272025087744,
+      "firing_rate": 1.8582497835159302,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3431569482833688,
+      "test_eeg_r": 0.34635646786562196,
+      "firing_rate": 1.897961139678955,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3319688327402498,
+      "test_eeg_r": 0.32343174189509405,
+      "firing_rate": 1.8516720533370972,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.32339425421692625,
+      "test_eeg_r": 0.3489519192274137,
+      "firing_rate": 1.9003525972366333,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.26392568371057157,
+      "test_eeg_r": 0.3152620325151754,
+      "firing_rate": 1.7820757627487183,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.34004208920155987,
+      "test_eeg_r": 0.3335122334432793,
+      "firing_rate": 1.7469031810760498,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.33446236157953,
+      "test_eeg_r": 0.3431536431389434,
+      "firing_rate": 1.7820887565612793,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.34543567019524296,
+      "test_eeg_r": 0.3503573562821774,
+      "firing_rate": 1.750489354133606,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.34455553569249686,
+      "test_eeg_r": 0.35290080689896036,
+      "firing_rate": 1.7879817485809326,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3293887225110903,
+      "test_eeg_r": 0.3240420176782102,
+      "firing_rate": 1.762452244758606,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.337303126800849,
+      "test_eeg_r": 0.3476458134147559,
+      "firing_rate": 1.7878841161727905,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.2819323952751942,
+      "test_eeg_r": 0.3326667149336345,
+      "firing_rate": 1.7813758850097656,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3391780214159389,
+      "test_eeg_r": 0.3314907237689351,
+      "firing_rate": 1.7362011671066284,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3364428632784078,
+      "test_eeg_r": 0.3439353681900529,
+      "firing_rate": 1.773105502128601,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3432527268436673,
+      "test_eeg_r": 0.35916552798206297,
+      "firing_rate": 1.751694917678833,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3424127900180796,
+      "test_eeg_r": 0.3607713289057653,
+      "firing_rate": 1.7901757955551147,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3285328348017289,
+      "test_eeg_r": 0.33841421621205303,
+      "firing_rate": 1.7563031911849976,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.33175014212001963,
+      "test_eeg_r": 0.35881961387433986,
+      "firing_rate": 1.7875921726226807,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "method": "pca",
+      "adapter_seed": null,
+      "test_dino_r": 0.27613985670783336,
+      "test_eeg_r": 0.33512786743503503,
+      "firing_rate": 1.7832530736923218,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3395968927878261,
+      "test_eeg_r": 0.33316129528936134,
+      "firing_rate": 1.74504554271698,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 0,
+      "test_dino_r": 0.3433329059243029,
+      "test_eeg_r": 0.34909043965438963,
+      "firing_rate": 1.7769564390182495,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3477924793173213,
+      "test_eeg_r": 0.34593368498706933,
+      "firing_rate": 1.7514431476593018,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 1,
+      "test_dino_r": 0.3400468463350299,
+      "test_eeg_r": 0.34783554029140523,
+      "firing_rate": 1.7887836694717407,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "method": "no_dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.33869293669329503,
+      "test_eeg_r": 0.33849181896938,
+      "firing_rate": 1.7611957788467407,
+      "dino_alpha": 1000.0,
+      "eeg_alpha": 10000.0
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "method": "dish",
+      "adapter_seed": 2,
+      "test_dino_r": 0.3318132085037352,
+      "test_eeg_r": 0.3608806843576649,
+      "firing_rate": 1.7865636348724365,
+      "dino_alpha": 10000.0,
+      "eeg_alpha": 10000.0
+    }
+  ],
+  "swap_rows": [
+    {
+      "dish_wiring": 0,
+      "adapter_wiring": 1,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.33366172711847175,
+      "firing_rate": 2.0137836933135986
+    },
+    {
+      "dish_wiring": 0,
+      "adapter_wiring": 1,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.3099381038187472,
+      "firing_rate": 1.9725184440612793
+    },
+    {
+      "dish_wiring": 0,
+      "adapter_wiring": 1,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.3289018979362765,
+      "firing_rate": 1.981203317642212
+    },
+    {
+      "dish_wiring": 0,
+      "adapter_wiring": 2,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.33424410656462455,
+      "firing_rate": 2.0377485752105713
+    },
+    {
+      "dish_wiring": 0,
+      "adapter_wiring": 2,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.3338333077362893,
+      "firing_rate": 1.8779133558273315
+    },
+    {
+      "dish_wiring": 0,
+      "adapter_wiring": 2,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.3331345790100648,
+      "firing_rate": 2.0386478900909424
+    },
+    {
+      "dish_wiring": 0,
+      "adapter_wiring": 3,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.3390045766635963,
+      "firing_rate": 2.0295844078063965
+    },
+    {
+      "dish_wiring": 0,
+      "adapter_wiring": 3,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.3432651112849172,
+      "firing_rate": 2.027081251144409
+    },
+    {
+      "dish_wiring": 0,
+      "adapter_wiring": 3,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.32744542029871415,
+      "firing_rate": 2.0244944095611572
+    },
+    {
+      "dish_wiring": 0,
+      "adapter_wiring": 4,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.3259051986216608,
+      "firing_rate": 2.017430543899536
+    },
+    {
+      "dish_wiring": 0,
+      "adapter_wiring": 4,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.34213644549444633,
+      "firing_rate": 2.0297091007232666
+    },
+    {
+      "dish_wiring": 0,
+      "adapter_wiring": 4,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.32216683005463,
+      "firing_rate": 2.0282888412475586
+    },
+    {
+      "dish_wiring": 1,
+      "adapter_wiring": 0,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.32916521757212797,
+      "firing_rate": 1.932544469833374
+    },
+    {
+      "dish_wiring": 1,
+      "adapter_wiring": 0,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.3267803237592479,
+      "firing_rate": 1.9158833026885986
+    },
+    {
+      "dish_wiring": 1,
+      "adapter_wiring": 0,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.30938683721744886,
+      "firing_rate": 1.929699420928955
+    },
+    {
+      "dish_wiring": 1,
+      "adapter_wiring": 2,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.33547456156857625,
+      "firing_rate": 1.9355534315109253
+    },
+    {
+      "dish_wiring": 1,
+      "adapter_wiring": 2,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.33262985699311104,
+      "firing_rate": 1.764823079109192
+    },
+    {
+      "dish_wiring": 1,
+      "adapter_wiring": 2,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.33062167120263325,
+      "firing_rate": 1.9344227313995361
+    },
+    {
+      "dish_wiring": 1,
+      "adapter_wiring": 3,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.336079180780434,
+      "firing_rate": 1.9270355701446533
+    },
+    {
+      "dish_wiring": 1,
+      "adapter_wiring": 3,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.3483553550074018,
+      "firing_rate": 1.923021912574768
+    },
+    {
+      "dish_wiring": 1,
+      "adapter_wiring": 3,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.33159310776653683,
+      "firing_rate": 1.924328327178955
+    },
+    {
+      "dish_wiring": 1,
+      "adapter_wiring": 4,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.33065692647725065,
+      "firing_rate": 1.918616533279419
+    },
+    {
+      "dish_wiring": 1,
+      "adapter_wiring": 4,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.3403148080270733,
+      "firing_rate": 1.928527593612671
+    },
+    {
+      "dish_wiring": 1,
+      "adapter_wiring": 4,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.3388780857214774,
+      "firing_rate": 1.924818754196167
+    },
+    {
+      "dish_wiring": 2,
+      "adapter_wiring": 0,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.3273512203063462,
+      "firing_rate": 1.9346647262573242
+    },
+    {
+      "dish_wiring": 2,
+      "adapter_wiring": 0,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.3224883538491296,
+      "firing_rate": 1.9181684255599976
+    },
+    {
+      "dish_wiring": 2,
+      "adapter_wiring": 0,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.333977091501814,
+      "firing_rate": 1.9354969263076782
+    },
+    {
+      "dish_wiring": 2,
+      "adapter_wiring": 1,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.3408735104075283,
+      "firing_rate": 1.9257389307022095
+    },
+    {
+      "dish_wiring": 2,
+      "adapter_wiring": 1,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.32159167270080213,
+      "firing_rate": 1.8794032335281372
+    },
+    {
+      "dish_wiring": 2,
+      "adapter_wiring": 1,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.32065777917621624,
+      "firing_rate": 1.8833224773406982
+    },
+    {
+      "dish_wiring": 2,
+      "adapter_wiring": 3,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.3330405262436364,
+      "firing_rate": 1.9360275268554688
+    },
+    {
+      "dish_wiring": 2,
+      "adapter_wiring": 3,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.3367458929123738,
+      "firing_rate": 1.9349913597106934
+    },
+    {
+      "dish_wiring": 2,
+      "adapter_wiring": 3,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.3309429419749515,
+      "firing_rate": 1.932874321937561
+    },
+    {
+      "dish_wiring": 2,
+      "adapter_wiring": 4,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.33399886643076815,
+      "firing_rate": 1.9290060997009277
+    },
+    {
+      "dish_wiring": 2,
+      "adapter_wiring": 4,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.3345285593086721,
+      "firing_rate": 1.936668872833252
+    },
+    {
+      "dish_wiring": 2,
+      "adapter_wiring": 4,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.33259238120337387,
+      "firing_rate": 1.9339529275894165
+    },
+    {
+      "dish_wiring": 3,
+      "adapter_wiring": 0,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.3225566115672387,
+      "firing_rate": 1.9018967151641846
+    },
+    {
+      "dish_wiring": 3,
+      "adapter_wiring": 0,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.3300271964349003,
+      "firing_rate": 1.875917911529541
+    },
+    {
+      "dish_wiring": 3,
+      "adapter_wiring": 0,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.32759387263282386,
+      "firing_rate": 1.8942567110061646
+    },
+    {
+      "dish_wiring": 3,
+      "adapter_wiring": 1,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.3342814850746355,
+      "firing_rate": 1.862131118774414
+    },
+    {
+      "dish_wiring": 3,
+      "adapter_wiring": 1,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.32015599698632874,
+      "firing_rate": 1.8306782245635986
+    },
+    {
+      "dish_wiring": 3,
+      "adapter_wiring": 1,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.3285102664023628,
+      "firing_rate": 1.8443912267684937
+    },
+    {
+      "dish_wiring": 3,
+      "adapter_wiring": 2,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.3379040255722494,
+      "firing_rate": 1.9132530689239502
+    },
+    {
+      "dish_wiring": 3,
+      "adapter_wiring": 2,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.32654483314180316,
+      "firing_rate": 1.6961023807525635
+    },
+    {
+      "dish_wiring": 3,
+      "adapter_wiring": 2,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.3337849646986557,
+      "firing_rate": 1.9108572006225586
+    },
+    {
+      "dish_wiring": 3,
+      "adapter_wiring": 4,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.311397718628484,
+      "firing_rate": 1.8964886665344238
+    },
+    {
+      "dish_wiring": 3,
+      "adapter_wiring": 4,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.34253428753439924,
+      "firing_rate": 1.9077918529510498
+    },
+    {
+      "dish_wiring": 3,
+      "adapter_wiring": 4,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.32758866051010116,
+      "firing_rate": 1.9043185710906982
+    },
+    {
+      "dish_wiring": 4,
+      "adapter_wiring": 0,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.3398175463153274,
+      "firing_rate": 1.7880946397781372
+    },
+    {
+      "dish_wiring": 4,
+      "adapter_wiring": 0,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.3344951258510097,
+      "firing_rate": 1.774889349937439
+    },
+    {
+      "dish_wiring": 4,
+      "adapter_wiring": 0,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.3374148603760168,
+      "firing_rate": 1.7832139730453491
+    },
+    {
+      "dish_wiring": 4,
+      "adapter_wiring": 1,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.33594236284493073,
+      "firing_rate": 1.762439250946045
+    },
+    {
+      "dish_wiring": 4,
+      "adapter_wiring": 1,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.33350879221784624,
+      "firing_rate": 1.737045407295227
+    },
+    {
+      "dish_wiring": 4,
+      "adapter_wiring": 1,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.338044678860531,
+      "firing_rate": 1.7681065797805786
+    },
+    {
+      "dish_wiring": 4,
+      "adapter_wiring": 2,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.335438110348781,
+      "firing_rate": 1.8011457920074463
+    },
+    {
+      "dish_wiring": 4,
+      "adapter_wiring": 2,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.32637111536700114,
+      "firing_rate": 1.6737955808639526
+    },
+    {
+      "dish_wiring": 4,
+      "adapter_wiring": 2,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.34110945974784895,
+      "firing_rate": 1.7981131076812744
+    },
+    {
+      "dish_wiring": 4,
+      "adapter_wiring": 3,
+      "adapter_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.35142327963823455,
+      "firing_rate": 1.788576364517212
+    },
+    {
+      "dish_wiring": 4,
+      "adapter_wiring": 3,
+      "adapter_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.3493904411980111,
+      "firing_rate": 1.7836599349975586
+    },
+    {
+      "dish_wiring": 4,
+      "adapter_wiring": 3,
+      "adapter_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.3327913554467459,
+      "firing_rate": 1.7893370389938354
+    }
+  ],
+  "wiring_summary": [
+    {
+      "wiring_seed": 0,
+      "pca_test_dino_r": 0.2778536315778502,
+      "dish_adapter_test_dino_r": 0.331548355571451,
+      "no_dish_adapter_test_dino_r": 0.33897308959784556,
+      "dish_minus_pca": 0.05369472399360081,
+      "dish_minus_no_dish": -0.007424734026394542,
+      "own_adapter_on_other_dishes": 0.3284211881152859,
+      "foreign_adapters_on_this_dish": 0.3311364420502032,
+      "beats_pca_by_002": true,
+      "beats_no_dish": false,
+      "better_on_own_dish": true
+    },
+    {
+      "wiring_seed": 1,
+      "pca_test_dino_r": 0.2758690140509071,
+      "dish_adapter_test_dino_r": 0.3223212426840613,
+      "no_dish_adapter_test_dino_r": 0.3366552703301984,
+      "dish_minus_pca": 0.046452228633154236,
+      "dish_minus_no_dish": -0.01433402764613706,
+      "own_adapter_on_other_dishes": 0.32883902279538973,
+      "foreign_adapters_on_this_dish": 0.33249466100777664,
+      "beats_pca_by_002": true,
+      "beats_no_dish": false,
+      "better_on_own_dish": false
+    },
+    {
+      "wiring_seed": 2,
+      "pca_test_dino_r": 0.26937708320529924,
+      "dish_adapter_test_dino_r": 0.3344359558729999,
+      "no_dish_adapter_test_dino_r": 0.33856464574187695,
+      "dish_minus_pca": 0.06505887266770066,
+      "dish_minus_no_dish": -0.004128689868877045,
+      "own_adapter_on_other_dishes": 0.3334242159959699,
+      "foreign_adapters_on_this_dish": 0.3307323996679677,
+      "beats_pca_by_002": true,
+      "beats_no_dish": false,
+      "better_on_own_dish": true
+    },
+    {
+      "wiring_seed": 3,
+      "pca_test_dino_r": 0.2652872621519639,
+      "dish_adapter_test_dino_r": 0.3357822908860182,
+      "no_dish_adapter_test_dino_r": 0.3354876353963878,
+      "dish_minus_pca": 0.07049502873405428,
+      "dish_minus_no_dish": 0.0002946554896303688,
+      "own_adapter_on_other_dishes": 0.33833976576796276,
+      "foreign_adapters_on_this_dish": 0.32857332659866517,
+      "beats_pca_by_002": true,
+      "beats_no_dish": true,
+      "better_on_own_dish": false
+    },
+    {
+      "wiring_seed": 4,
+      "pca_test_dino_r": 0.27399931189786636,
+      "dish_adapter_test_dino_r": 0.33801330891693904,
+      "no_dish_adapter_test_dino_r": 0.33910137486307446,
+      "dish_minus_pca": 0.06401399701907268,
+      "dish_minus_no_dish": -0.0010880659461354192,
+      "own_adapter_on_other_dishes": 0.3318915640010281,
+      "foreign_adapters_on_this_dish": 0.3379789273510237,
+      "beats_pca_by_002": true,
+      "beats_no_dish": false,
+      "better_on_own_dish": true
+    }
+  ],
+  "main_pass": true,
+  "dish_specific_pass": false,
+  "seconds": 9146.269360780716,
+  "gpu_cost_usd": 2.515224074214697
+}

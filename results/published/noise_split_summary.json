@@ -1,0 +1,474 @@
+{
+  "teaching_paused": true,
+  "connections": "on",
+  "max_rate_hz": 80,
+  "record_mode": "both",
+  "pass_mark_dino_r": 0.173,
+  "clean_pulse_reference_dino_r": 0.3456575474257865,
+  "pulse_count_check": {
+    "poisson_mean_count": 0.809765636920929,
+    "even_mean_count": 0.7457031011581421,
+    "expected_mean_count": 0.8103151917457581,
+    "poisson_minus_expected": -0.0005495548248291016,
+    "even_minus_expected": -0.06461209058761597,
+    "mean_abs_poisson_minus_even": 0.7090625166893005,
+    "connections_off_firing_noise_on": 0.11205516755580902,
+    "connections_off_firing_noise_off": 0.3998695552349091
+  },
+  "conditions": [
+    {
+      "name": "poisson_membrane_on",
+      "mean_dish_dino_recovery_r": 0.04886954434249632,
+      "mean_delivered_pulse_dino_r": 0.08881990100559338,
+      "mean_firing_rate": 1.805890190601349,
+      "passed": false
+    },
+    {
+      "name": "poisson_membrane_off",
+      "mean_dish_dino_recovery_r": 0.06700529724533373,
+      "mean_delivered_pulse_dino_r": 0.08917548711709213,
+      "mean_firing_rate": 2.1895851373672484,
+      "passed": false
+    },
+    {
+      "name": "even_membrane_on",
+      "mean_dish_dino_recovery_r": 0.08762407052691704,
+      "mean_delivered_pulse_dino_r": 0.2629167024183913,
+      "mean_firing_rate": 11.441160678863525,
+      "passed": false
+    },
+    {
+      "name": "even_membrane_off",
+      "mean_dish_dino_recovery_r": 0.13073482372197268,
+      "mean_delivered_pulse_dino_r": 0.2629167024183913,
+      "mean_firing_rate": 11.493451404571534,
+      "passed": false
+    }
+  ],
+  "seeds": [
+    {
+      "condition": "poisson_membrane_on",
+      "seed": 0,
+      "pulse_mode": "poisson",
+      "membrane_noise_scale": 1.0,
+      "dish_dino_recovery_r": 0.047130103088923084,
+      "dish_pulse_recovery_r": 0.24845251631301934,
+      "delivered_pulse_dino_r": 0.09051298638934979,
+      "firing_rate": 1.9052841663360596,
+      "mean_delivered_pulses": 0.8106250166893005,
+      "passed": false
+    },
+    {
+      "condition": "poisson_membrane_on",
+      "seed": 1,
+      "pulse_mode": "poisson",
+      "membrane_noise_scale": 1.0,
+      "dish_dino_recovery_r": 0.05110828898493758,
+      "dish_pulse_recovery_r": 0.23736643249785436,
+      "delivered_pulse_dino_r": 0.09758000934897534,
+      "firing_rate": 1.8069643378257751,
+      "mean_delivered_pulses": 0.8170312643051147,
+      "passed": false
+    },
+    {
+      "condition": "poisson_membrane_on",
+      "seed": 2,
+      "pulse_mode": "poisson",
+      "membrane_noise_scale": 1.0,
+      "dish_dino_recovery_r": 0.0511006406992602,
+      "dish_pulse_recovery_r": 0.2256622865863705,
+      "delivered_pulse_dino_r": 0.0874558531006881,
+      "firing_rate": 1.8112625479698181,
+      "mean_delivered_pulses": 0.8055468797683716,
+      "passed": false
+    },
+    {
+      "condition": "poisson_membrane_on",
+      "seed": 3,
+      "pulse_mode": "poisson",
+      "membrane_noise_scale": 1.0,
+      "dish_dino_recovery_r": 0.04902704572824344,
+      "dish_pulse_recovery_r": 0.25743752751188653,
+      "delivered_pulse_dino_r": 0.08858774820437113,
+      "firing_rate": 1.7889031767845154,
+      "mean_delivered_pulses": 0.8153906464576721,
+      "passed": false
+    },
+    {
+      "condition": "poisson_membrane_on",
+      "seed": 4,
+      "pulse_mode": "poisson",
+      "membrane_noise_scale": 1.0,
+      "dish_dino_recovery_r": 0.04598164321111731,
+      "dish_pulse_recovery_r": 0.22808974886481717,
+      "delivered_pulse_dino_r": 0.07996290798458258,
+      "firing_rate": 1.7170367240905762,
+      "mean_delivered_pulses": 0.8041406273841858,
+      "passed": false
+    },
+    {
+      "condition": "poisson_membrane_off",
+      "seed": 0,
+      "pulse_mode": "poisson",
+      "membrane_noise_scale": 0.0,
+      "dish_dino_recovery_r": 0.06403866625358687,
+      "dish_pulse_recovery_r": 0.3186835648653763,
+      "delivered_pulse_dino_r": 0.08962617923141075,
+      "firing_rate": 2.29546320438385,
+      "mean_delivered_pulses": 0.7928906083106995,
+      "passed": false
+    },
+    {
+      "condition": "poisson_membrane_off",
+      "seed": 1,
+      "pulse_mode": "poisson",
+      "membrane_noise_scale": 0.0,
+      "dish_dino_recovery_r": 0.07403567446900622,
+      "dish_pulse_recovery_r": 0.3467433283730072,
+      "delivered_pulse_dino_r": 0.088997052873887,
+      "firing_rate": 2.1808249950408936,
+      "mean_delivered_pulses": 0.8073437213897705,
+      "passed": false
+    },
+    {
+      "condition": "poisson_membrane_off",
+      "seed": 2,
+      "pulse_mode": "poisson",
+      "membrane_noise_scale": 0.0,
+      "dish_dino_recovery_r": 0.06844120368979052,
+      "dish_pulse_recovery_r": 0.3479375459589262,
+      "delivered_pulse_dino_r": 0.10087389920360089,
+      "firing_rate": 2.2212356328964233,
+      "mean_delivered_pulses": 0.818359375,
+      "passed": false
+    },
+    {
+      "condition": "poisson_membrane_off",
+      "seed": 3,
+      "pulse_mode": "poisson",
+      "membrane_noise_scale": 0.0,
+      "dish_dino_recovery_r": 0.05781330294633498,
+      "dish_pulse_recovery_r": 0.3364797309925442,
+      "delivered_pulse_dino_r": 0.09070391234300945,
+      "firing_rate": 2.1518315076828003,
+      "mean_delivered_pulses": 0.8114843964576721,
+      "passed": false
+    },
+    {
+      "condition": "poisson_membrane_off",
+      "seed": 4,
+      "pulse_mode": "poisson",
+      "membrane_noise_scale": 0.0,
+      "dish_dino_recovery_r": 0.07069763886795005,
+      "dish_pulse_recovery_r": 0.3402232380412895,
+      "delivered_pulse_dino_r": 0.07567639193355251,
+      "firing_rate": 2.0985703468322754,
+      "mean_delivered_pulses": 0.8099218606948853,
+      "passed": false
+    },
+    {
+      "condition": "even_membrane_on",
+      "seed": 0,
+      "pulse_mode": "even",
+      "membrane_noise_scale": 1.0,
+      "dish_dino_recovery_r": 0.07806989455407418,
+      "dish_pulse_recovery_r": 0.33370459081757775,
+      "delivered_pulse_dino_r": 0.2629167024183913,
+      "firing_rate": 11.495948314666748,
+      "mean_delivered_pulses": 0.7457031011581421,
+      "passed": false
+    },
+    {
+      "condition": "even_membrane_on",
+      "seed": 1,
+      "pulse_mode": "even",
+      "membrane_noise_scale": 1.0,
+      "dish_dino_recovery_r": 0.08940621769982121,
+      "dish_pulse_recovery_r": 0.27897523036307975,
+      "delivered_pulse_dino_r": 0.2629167024183913,
+      "firing_rate": 11.297335624694824,
+      "mean_delivered_pulses": 0.7457031011581421,
+      "passed": false
+    },
+    {
+      "condition": "even_membrane_on",
+      "seed": 2,
+      "pulse_mode": "even",
+      "membrane_noise_scale": 1.0,
+      "dish_dino_recovery_r": 0.09355593575112203,
+      "dish_pulse_recovery_r": 0.3639631830277379,
+      "delivered_pulse_dino_r": 0.2629167024183913,
+      "firing_rate": 11.301942348480225,
+      "mean_delivered_pulses": 0.7457031011581421,
+      "passed": false
+    },
+    {
+      "condition": "even_membrane_on",
+      "seed": 3,
+      "pulse_mode": "even",
+      "membrane_noise_scale": 1.0,
+      "dish_dino_recovery_r": 0.07672018731975642,
+      "dish_pulse_recovery_r": 0.28478780828039807,
+      "delivered_pulse_dino_r": 0.2629167024183913,
+      "firing_rate": 11.573482513427734,
+      "mean_delivered_pulses": 0.7457031011581421,
+      "passed": false
+    },
+    {
+      "condition": "even_membrane_on",
+      "seed": 4,
+      "pulse_mode": "even",
+      "membrane_noise_scale": 1.0,
+      "dish_dino_recovery_r": 0.1003681173098113,
+      "dish_pulse_recovery_r": 0.40973441645307757,
+      "delivered_pulse_dino_r": 0.2629167024183913,
+      "firing_rate": 11.537094593048096,
+      "mean_delivered_pulses": 0.7457031011581421,
+      "passed": false
+    },
+    {
+      "condition": "even_membrane_off",
+      "seed": 0,
+      "pulse_mode": "even",
+      "membrane_noise_scale": 0.0,
+      "dish_dino_recovery_r": 0.13333685071202206,
+      "dish_pulse_recovery_r": 0.48234512162847765,
+      "delivered_pulse_dino_r": 0.2629167024183913,
+      "firing_rate": 11.533733367919922,
+      "mean_delivered_pulses": 0.7457031011581421,
+      "passed": false
+    },
+    {
+      "condition": "even_membrane_off",
+      "seed": 1,
+      "pulse_mode": "even",
+      "membrane_noise_scale": 0.0,
+      "dish_dino_recovery_r": 0.1317921852726861,
+      "dish_pulse_recovery_r": 0.36921327126210807,
+      "delivered_pulse_dino_r": 0.2629167024183913,
+      "firing_rate": 11.326242923736572,
+      "mean_delivered_pulses": 0.7457031011581421,
+      "passed": false
+    },
+    {
+      "condition": "even_membrane_off",
+      "seed": 2,
+      "pulse_mode": "even",
+      "membrane_noise_scale": 0.0,
+      "dish_dino_recovery_r": 0.1436580788786483,
+      "dish_pulse_recovery_r": 0.4730427258616884,
+      "delivered_pulse_dino_r": 0.2629167024183913,
+      "firing_rate": 11.369539737701416,
+      "mean_delivered_pulses": 0.7457031011581421,
+      "passed": false
+    },
+    {
+      "condition": "even_membrane_off",
+      "seed": 3,
+      "pulse_mode": "even",
+      "membrane_noise_scale": 0.0,
+      "dish_dino_recovery_r": 0.10418662365697459,
+      "dish_pulse_recovery_r": 0.33837210700703896,
+      "delivered_pulse_dino_r": 0.2629167024183913,
+      "firing_rate": 11.617496967315674,
+      "mean_delivered_pulses": 0.7457031011581421,
+      "passed": false
+    },
+    {
+      "condition": "even_membrane_off",
+      "seed": 4,
+      "pulse_mode": "even",
+      "membrane_noise_scale": 0.0,
+      "dish_dino_recovery_r": 0.1407003800895324,
+      "dish_pulse_recovery_r": 0.4919923292980004,
+      "delivered_pulse_dino_r": 0.2629167024183913,
+      "firing_rate": 11.620244026184082,
+      "mean_delivered_pulses": 0.7457031011581421,
+      "passed": false
+    }
+  ],
+  "membrane_sweep": [
+    {
+      "membrane_noise_scale": 0.0,
+      "seed": 0,
+      "dish_dino_recovery_r": 0.13333685071202206,
+      "firing_rate": 11.533733367919922,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.0,
+      "seed": 1,
+      "dish_dino_recovery_r": 0.1317921852726861,
+      "firing_rate": 11.326242923736572,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.0,
+      "seed": 2,
+      "dish_dino_recovery_r": 0.1436580788786483,
+      "firing_rate": 11.369539737701416,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.0,
+      "seed": 3,
+      "dish_dino_recovery_r": 0.10418662365697459,
+      "firing_rate": 11.617496967315674,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.0,
+      "seed": 4,
+      "dish_dino_recovery_r": 0.1407003800895324,
+      "firing_rate": 11.620244026184082,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.25,
+      "seed": 0,
+      "dish_dino_recovery_r": 0.09375949439919853,
+      "firing_rate": 11.496174812316895,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.25,
+      "seed": 1,
+      "dish_dino_recovery_r": 0.10787781048565298,
+      "firing_rate": 11.296414375305176,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.25,
+      "seed": 2,
+      "dish_dino_recovery_r": 0.11587534451683962,
+      "firing_rate": 11.305539608001709,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.25,
+      "seed": 3,
+      "dish_dino_recovery_r": 0.09488612975534667,
+      "firing_rate": 11.574680805206299,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.25,
+      "seed": 4,
+      "dish_dino_recovery_r": 0.12541035224036157,
+      "firing_rate": 11.53721570968628,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.5,
+      "seed": 0,
+      "dish_dino_recovery_r": 0.09467197391946781,
+      "firing_rate": 11.49635362625122,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.5,
+      "seed": 1,
+      "dish_dino_recovery_r": 0.09781828435673087,
+      "firing_rate": 11.296334266662598,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.5,
+      "seed": 2,
+      "dish_dino_recovery_r": 0.10801737475747036,
+      "firing_rate": 11.305381298065186,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.5,
+      "seed": 3,
+      "dish_dino_recovery_r": 0.08323526824634117,
+      "firing_rate": 11.574589252471924,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.5,
+      "seed": 4,
+      "dish_dino_recovery_r": 0.11950752607871956,
+      "firing_rate": 11.532416343688965,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.75,
+      "seed": 0,
+      "dish_dino_recovery_r": 0.08224422590330495,
+      "firing_rate": 11.496354103088379,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.75,
+      "seed": 1,
+      "dish_dino_recovery_r": 0.09111391700898636,
+      "firing_rate": 11.2965407371521,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.75,
+      "seed": 2,
+      "dish_dino_recovery_r": 0.09708318881996816,
+      "firing_rate": 11.303693771362305,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.75,
+      "seed": 3,
+      "dish_dino_recovery_r": 0.07341269845857865,
+      "firing_rate": 11.57396936416626,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 0.75,
+      "seed": 4,
+      "dish_dino_recovery_r": 0.11972511069759081,
+      "firing_rate": 11.533074855804443,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 1.0,
+      "seed": 0,
+      "dish_dino_recovery_r": 0.07806989455407418,
+      "firing_rate": 11.495948314666748,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 1.0,
+      "seed": 1,
+      "dish_dino_recovery_r": 0.08940621769982121,
+      "firing_rate": 11.297335624694824,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 1.0,
+      "seed": 2,
+      "dish_dino_recovery_r": 0.09355593575112203,
+      "firing_rate": 11.301942348480225,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 1.0,
+      "seed": 3,
+      "dish_dino_recovery_r": 0.07672018731975642,
+      "firing_rate": 11.573482513427734,
+      "passed": false
+    },
+    {
+      "membrane_noise_scale": 1.0,
+      "seed": 4,
+      "dish_dino_recovery_r": 0.1003681173098113,
+      "firing_rate": 11.537094593048096,
+      "passed": false
+    }
+  ],
+  "repeat_same_photo_mean_r": 0.7633824598225117,
+  "repeat_different_photo_mean_r": 0.7594131516637229,
+  "repeat_same_photo_centered_r": 0.042371574951976805,
+  "repeat_different_photo_centered_r": 0.028131291210534485,
+  "even_membrane_on_passed": false,
+  "n_test": 200,
+  "held_out_by": "concept"
+}

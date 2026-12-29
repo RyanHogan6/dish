@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preserving Visual Codes in a Frozen Spiking Dish</title>
+<style>
+  @page { size: letter; margin: 0.55in 0.55in 0.5in 0.55in; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 9.0pt;
+    line-height: 1.24;
+    color: #111;
+  }
+  h1 {
+    font-size: 14.2pt;
+    line-height: 1.15;
+    margin: 0 0 4px 0;
+    text-align: center;
+    font-weight: 700;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 9pt;
+    margin: 0 0 8px 0;
+    font-style: italic;
+  }
+  h2 {
+    font-size: 10.2pt;
+    margin: 6px 0 2px 0;
+    font-weight: 700;
+  }
+  h3 {
+    font-size: 9.3pt;
+    margin: 6px 0 2px 0;
+    font-weight: 700;
+    font-style: italic;
+  }
+  p { margin: 0 0 4px 0; text-align: justify; hyphens: auto; }
+  .abstract {
+    margin: 0 0.15in 8px 0.15in;
+    font-size: 8.7pt;
+  }
+  .abstract strong { font-style: italic; }
+  .twocol {
+    column-count: 2;
+    column-gap: 0.28in;
+  }
+  .span {
+    column-span: all;
+    margin: 4px 0 5px 0;
+  }
+  figure { margin: 0; }
+  figcaption {
+    font-size: 7.6pt;
+    line-height: 1.25;
+    margin-top: 2px;
+    text-align: justify;
+  }
+  img.fig { width: 100%; display: block; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.5pt;
+    margin: 3px 0 6px 0;
+  }
+  th, td {
+    border-bottom: 0.4pt solid #bbb;
+    padding: 1.5px 3px;
+    text-align: right;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  th { border-bottom: 0.8pt solid #333; font-weight: 700; }
+  .refs { font-size: 7.2pt; line-height: 1.16; }
+  .refs p { margin: 0 0 2px 0; text-align: left; }
+  svg.arch { width: 100%; height: auto; display: block; }
+  .kw { font-variant: small-caps; letter-spacing: 0.02em; }
+</style>
+</head>
+<body>
+  <h1>Preserving Visual Codes in a Frozen Spiking Dish</h1>
+  <p class="subtitle">How pulse coding and a learned input adapter let a recurrent Izhikevich sheet carry DINOv3 structure, and why teaching the synapses did not.</p>
+  <p class="abstract"><strong>Abstract.</strong> A compact visual code is useful to a neural substrate only if the substrate can receive it, keep it, and make it readable. We study that interface on a simulated 16&times;16 Izhikevich sheet driven by a 64-pad electrode grid, using THINGS-EEG2 photographs and frozen DINOv3 features. Early pipelines that compressed a class token onto Poisson pads left the untaught dish near chance on held-out EEG (<i>r</i>&nbsp;=&nbsp;0.009), while the same features without the dish reached <i>r</i>&nbsp;=&nbsp;0.360. The failure was not an absence of visual information in the encoder. Mid-layer patch tokens already supported a 64-number spatiotemporal pulse code with held-out DINOv3 recovery <i>r</i>&nbsp;=&nbsp;0.346, but Poisson delivery and membrane noise reduced dish recovery to about 0.04. Replacing stochastic pulses with amplitude-modulated pulses, delivered together at 80&nbsp;Hz, raised untaught dish recovery to <i>r</i>&nbsp;=&nbsp;0.273 on the 200 concept-disjoint test photographs, with all five wirings and fifteen independent noise seeds above 0.173. Backpropagation through surrogate spike gradients did not reliably reshape the recurrent weights. A different intervention succeeded: a two-layer adapter trained through a differentiable stand-in of the frozen dish. On the official test set the dish-trained adapter reached mean <i>r</i>&nbsp;=&nbsp;0.332, beating PCA in every wiring by at least 0.046. The same adapter trained without the dish reached <i>r</i>&nbsp;=&nbsp;0.338, so the gain is better compression of the photograph, not a wiring-specific code. A side-to-side carry test showed that picture information can cross the sheet only when recurrent connections are intact, but the far quarter recovered only <i>r</i>&nbsp;=&nbsp;0.156. Later checks found that the dish carries a picture without usefully compressing one, and that DINOv3 features keep more held-out EEG through the dish than a convolutional VAE. The cells have not learned. The interface that talks to them has.</p>
+
+  <div class="twocol">
+    <h2>1. Introduction</h2>
+    <p>Vision models now produce stable object representations from photographs. Cortical tissue and its models produce spikes, recurrence, and noise. Bridging those regimes requires more than a linear readout. The input must survive a narrow stimulation channel, the recurrent dynamics must not erase the distinctions that matter, and a decoder must recover the intended code from spikes on images the system has not seen.</p>
+    <p>This paper reports a controlled simulation of that bridge. The substrate is a frozen “dish”: 256 Izhikevich neurons, 80% regular-spiking excitatory and 20% fast-spiking inhibitory, wired by distance-dependent random connections on a unit square. Eight stimulation sites deliver a 64-value code as eight spatial sites by eight temporal frames. The scientific question is whether that dish can carry a modern visual representation of naturalistic objects, and which part of the pipeline is responsible when it cannot.</p>
+    <p>The answer arrived in stages. First the dish was asked to predict human EEG and failed. Then the target was changed to the visual code itself: if DINOv3 is the teacher, held-out recovery of DINOv3 is the relevant test. That test exposed an input problem, then a noise problem, then a teaching problem. The eventual gain came from changing how the photograph is squeezed into 64 pulses, while leaving every synapse frozen.</p>
+
+    <h2>2. Related Work</h2>
+    <p>THINGS and THINGS-EEG2 provide concept-rich object photographs and time-resolved human EEG, and they already support DNN encoding models of visual responses [1, 2]. Self-supervised vision transformers, including DINOv2 and DINOv3, supply transferable mid-level features that predict neural data without task labels [3, 4]. Reservoir computing and liquid-state machines treat a fixed recurrent network as a nonlinear temporal kernel, with learning confined to a readout [5, 6]. Izhikevich neurons give a cheap spiking substrate with realistic excitability classes [7]. Surrogate-gradient training makes spiking networks differentiable, but recurrent credit assignment remains brittle when spikes are sparse and noisy [8].</p>
+    <p>The present study sits at the intersection of these lines. It does not propose a new encoder or a new EEG decoder. It asks whether a small, noisy, recurrent spiking sheet can act as a physical-style reservoir for a frozen visual code, and whether the limiting factor is the synapses, the pulse language, or the compression that produces that language.</p>
+
+    <h2>3. Data and Evaluation</h2>
+    <p>All photographs and EEG come from THINGS-EEG2, subject <span class="kw">sub-01</span>. The official split contains 16,540 training images from 1,654 concepts and 200 test images from 200 held-out concepts. No MNIST or other stand-in set is used. Unless noted, ridge maps and PCA are fit on training photographs only. A 165-concept slice of the training set is reserved for validation when a choice must be made before the test set is opened. The 200 test photographs are scored once, after those choices are frozen.</p>
+    <p>The visual teacher is DINOv3 ViT-S/16, block 7 patch tokens, pooled to a 2&times;4 spatial grid and reduced by train-only PCA to a 64-dimensional code. EEG evaluation uses 17 posterior channels and the 70–200&nbsp;ms window after image onset. The primary score is mean Pearson <i>r</i> between predicted and target features on held-out photographs. A pass mark of 0.173 was fixed before the amplitude-code test; it is half the clean-pulse reference of 0.346. That 0.346 figure is an equal-weighted mean over the 64 PCA targets. The leading components are recovered almost perfectly; a variance-weighted mean of the same clean pulses is 0.837. Chance is near zero, as confirmed by shuffled pairings in the EEG baselines.</p>
+
+    <h2>4. System Architecture and Evolution</h2>
+    <p>The dish is a recurrent sheet, not a trained network. Membrane noise is independent across plays. Wiring seed and noise seed are separate, so a wiring can be held fixed while the noise stream changes. Stimulation uses Gaussian electrode coupling with spread 0.18. Spike counts are recorded in 8 stimulus bins and 10 post-stimulus bins, giving 4,608 features. A ridge readout is refit for each condition; the dish weights are not.</p>
+
+    <div class="span">
+      <figure>
+        <img class="fig" src="figures/architecture.png" alt="Illustrated pipeline from photograph through DINOv3 site features, pulse adapter, spiking dish, spike record, and ridge readout" style="width:90%; margin:0 auto;">
+        <figcaption><b>Figure 1.</b> Final architecture, including the DINOv3 transformation. DINOv3 is a frozen vision transformer: it splits a photograph into a 14×14 patch grid, reads a 384-dimensional token for each patch from block 7, and average-pools those tokens onto eight spatial sites. The adapter maps each site to eight pulse strengths. The dish sees only those 64 amplitudes. A ridge readout then scores held-out DINOv3 and EEG recovery. The photograph is a schematic, not a THINGS image.</figcaption>
+      </figure>
+    </div>
+
+    <p>The architecture changed because each earlier version failed a specific test. The first dish received 64 PCA values of a DINOv3 class token as Poisson rates on 64 pads. The no-dish EEG score was 0.360; the untaught dish scored 0.009. Teaching with surrogate gradients left held-out EEG at or below chance. Mid-layer patch tokens and an 8&times;8 spatiotemporal code restored a readable pulse representation (<i>r</i>&nbsp;=&nbsp;0.346 from the pulses alone), but the dish still recovered only 0.015 of the DINOv3 code. A 2&times;2 noise and wiring assay then separated the causes: with noise off, dish recovery rose to 0.247–0.296; with membrane noise on, it collapsed. Poisson sampling of the delivered pulses destroyed the code even before the membrane noise acted. The repair was an amplitude code: one pulse per site and frame, amplitude proportional to the feature, sites driven together, pulse strength 36, firing near 2. That frozen setting produced the 0.273 result.</p>
+
+    <div class="span">
+      <figure>
+        <svg class="arch" viewBox="0 0 980 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Evolution of the dish pipeline">
+          <rect x="6" y="18" width="180" height="70" rx="4" fill="#f4f4f4" stroke="#333"/>
+          <text x="96" y="40" text-anchor="middle" font-size="11" font-family="Times New Roman">1. Class token + Poisson</text>
+          <text x="96" y="58" text-anchor="middle" font-size="10" font-family="Times New Roman">EEG dish r = 0.009</text>
+          <text x="96" y="74" text-anchor="middle" font-size="10" font-family="Times New Roman">code discarded</text>
+          <path d="M186 53 H214" stroke="#333" marker-end="url(#arr2)"/>
+          <rect x="216" y="18" width="180" height="70" rx="4" fill="#f4f4f4" stroke="#333"/>
+          <text x="306" y="40" text-anchor="middle" font-size="11" font-family="Times New Roman">2. Patch tokens, 8×8</text>
+          <text x="306" y="58" text-anchor="middle" font-size="10" font-family="Times New Roman">pulses r = 0.346</text>
+          <text x="306" y="74" text-anchor="middle" font-size="10" font-family="Times New Roman">dish r = 0.015</text>
+          <path d="M396 53 H424" stroke="#333" marker-end="url(#arr2)"/>
+          <rect x="426" y="18" width="180" height="70" rx="4" fill="#e8eef5" stroke="#333"/>
+          <text x="516" y="40" text-anchor="middle" font-size="11" font-family="Times New Roman">3. Amplitude code</text>
+          <text x="516" y="58" text-anchor="middle" font-size="10" font-family="Times New Roman">dish r = 0.273</text>
+          <text x="516" y="74" text-anchor="middle" font-size="10" font-family="Times New Roman">noise still on</text>
+          <path d="M606 53 H634" stroke="#333" marker-end="url(#arr2)"/>
+          <rect x="636" y="18" width="160" height="70" rx="4" fill="#f7f1e8" stroke="#333"/>
+          <text x="716" y="40" text-anchor="middle" font-size="11" font-family="Times New Roman">4. Teach synapses</text>
+          <text x="716" y="58" text-anchor="middle" font-size="10" font-family="Times New Roman">BPTT unstable</text>
+          <text x="716" y="74" text-anchor="middle" font-size="10" font-family="Times New Roman">no held-out gain</text>
+          <path d="M796 53 H824" stroke="#333" marker-end="url(#arr2)"/>
+          <rect x="826" y="18" width="148" height="70" rx="4" fill="#e8eef5" stroke="#333"/>
+          <text x="900" y="40" text-anchor="middle" font-size="11" font-family="Times New Roman">5. Learn pulses</text>
+          <text x="900" y="58" text-anchor="middle" font-size="10" font-family="Times New Roman">adapter r = 0.332</text>
+          <text x="900" y="74" text-anchor="middle" font-size="10" font-family="Times New Roman">dish still frozen</text>
+          <defs>
+            <marker id="arr2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="#333"/>
+            </marker>
+          </defs>
+        </svg>
+        <figcaption><b>Figure 2.</b> Evolution of the system. Each stage kept the previous failure visible: the dish first discarded a usable EEG predictor, then discarded a usable visual pulse code, then preserved that code only after the pulse language changed. Synaptic teaching did not add a further gain; learning the pulses did.</figcaption>
+      </figure>
+    </div>
+
+    <h2>5. Experiments and Results</h2>
+    <h3>5.1 The dish can preserve a visual code</h3>
+    <p>With the amplitude code frozen, the untaught dish recovered the DINOv3 code at mean test <i>r</i>&nbsp;=&nbsp;0.273 across five wirings. An independent rerun with separate wiring and noise seeds reproduced that mean at 0.272; every one of 15 runs stayed above 0.173, with a minimum of 0.260. Clean PCA pulses without the dish remained higher, at 0.346. The dish is therefore a lossy channel, but no longer an erasure channel.</p>
+
+    <div class="span">
+      <figure>
+        <img class="fig" src="figures/recovery-evolution.png" alt="Held-out DINOv3 recovery across pipeline stages">
+        <figcaption><b>Figure 3.</b> Held-out DINOv3 recovery. Poisson delivery with membrane noise leaves the dish near 0.04. Pixel pulses without a vision encoder reach 0.124. The amplitude PCA code reaches 0.273. Learned adapters reach about 0.33, close to the clean-pulse reference of 0.346.</figcaption>
+      </figure>
+    </div>
+
+    <h3>5.2 Distillation from pixels is possible, teaching is not</h3>
+    <p>To test whether the dish can acquire a visual code rather than merely transmit one, the DINOv3 input was replaced by an untrained 8&times;8 grayscale compression delivered with the same amplitude code. Those pulses alone recovered DINOv3 at test <i>r</i>&nbsp;=&nbsp;0.131. The untaught dish recovered 0.124. An ordinary network trained on the same pixel pulses reached 0.227, so the pulses still contained unused structure. Teaching the dish to close that gap did not work. With a frozen ridge readout, training loss started at 0.915, already better than guessing the mean, but synaptic updates did not produce a reliable held-out gain. A noise-free diagnostic found that a local surrogate-gradient step could reduce loss, yet multi-step matching of a perturbed copy closed only 40% of the held-out gap and failed the pre-set teaching test. The recurrent spike dynamics were not a stable substrate for the tested BPTT rule.</p>
+
+    <h3>5.3 A learned adapter improves the frozen dish</h3>
+    <p>The successful learned component sits in front of the dish. A stand-in MLP was trained to predict dish spike statistics from pulses. On independent repeats, its readout matched the dish at <i>r</i>&nbsp;=&nbsp;0.849, 86% of the repeat ceiling. A two-layer adapter was then trained through that stand-in and a frozen ridge, with residual noise taken from real dish repeats. On validation photographs of wiring 0, the dish-trained adapter reached 0.329 against PCA 0.267. About three quarters of that Stage&nbsp;2 gain came from better compression than PCA; about one quarter came from fitting the stand-in.</p>
+    <p>The full test trained a stand-in and adapter for each of five wirings, with three adapter initializations, and compared them with PCA and with a two-layer adapter trained without the dish. After all training, the 200 test photographs were scored once. Mean firing stayed near 1.9. The dish adapter beat PCA by at least 0.046 in every wiring, clearing the pre-set margin of 0.02. It did not beat the no-dish adapter. Mean test scores were 0.272 for PCA, 0.332 for the dish adapter, and 0.338 for the no-dish adapter. Swap tests, run with noise seed 11, did not show a consistent advantage for an adapter on its own wiring. The supported claim is therefore better pulse compression, not a dish-specific code.</p>
+
+    <table>
+      <thead>
+        <tr><th>Wiring</th><th>PCA</th><th>Dish adapter</th><th>No-dish adapter</th><th>Dish − PCA</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>0</td><td>0.278</td><td>0.332</td><td>0.339</td><td>+0.054</td></tr>
+        <tr><td>1</td><td>0.276</td><td>0.322</td><td>0.337</td><td>+0.046</td></tr>
+        <tr><td>2</td><td>0.269</td><td>0.334</td><td>0.339</td><td>+0.065</td></tr>
+        <tr><td>3</td><td>0.265</td><td>0.336</td><td>0.335</td><td>+0.070</td></tr>
+        <tr><td>4</td><td>0.274</td><td>0.338</td><td>0.339</td><td>+0.064</td></tr>
+      </tbody>
+    </table>
+    <p>EEG was a bonus check. Adapters were trained only to recover DINOv3. On the same test spikes, PCA pulses recovered held-out EEG at mean <i>r</i>&nbsp;=&nbsp;0.325, the no-dish adapter at 0.342, and the dish adapter at 0.353. The visual gain is therefore not only a quirk of the DINOv3 score.</p>
+
+    <h3>5.4 The dish carries a picture only a short way</h3>
+    <p>A separate validation test asked whether the frozen dish can move a picture from one side of the sheet to the other. The no-dish adapter pulses alone recovered DINOv3 at <i>r</i>&nbsp;=&nbsp;0.411. All eight stimulation sites were moved to the left quarter. Electrode coupling above 0.01 reached about columns 8–10 and was negligible on the right quarter. With normal connections, recovery declined with distance: left 0.302, center 0.214, right 0.156. The right-quarter score missed the 0.173 carry mark. With all connections off, or with only the midline connections removed, the right quarter fell to approximately zero while the left quarter remained near 0.31. Recurrence therefore transports some picture information, and that transport is necessary for the far side. It is not yet sufficient for a strong far-side readout.</p>
+
+    <div class="span">
+      <figure>
+        <img class="fig" src="figures/side-carry.png" alt="Picture recovery against distance from left-quarter stimulation">
+        <figcaption><b>Figure 4.</b> Validation recovery against distance from left-quarter stimulation, wiring 0. Normal connections preserve a declining code across the sheet. Both cut conditions collapse after the near-center columns.</figcaption>
+      </figure>
+    </div>
+
+    <h3>5.5 Later checks: compression, and DINOv3 against a VAE</h3>
+    <p>Two follow-up tests asked whether the dish does more than carry a code, and whether DINOv3 is the right code to carry. A compression test sent 256-value DINOv3 or pixel inputs through 32 sites and read out <i>k</i> numbers. At <i>k</i>&nbsp;=&nbsp;32 the connected dish recovered validation DINOv3 at 0.077, below PCA at 0.292 and a random projection at 0.336. The dish carries; it did not compress usefully.</p>
+    <p>A repaired convolutional VAE was then compared with DINOv3 and pixel PCA on two targets the encoders were not trained to match: held-out EEG, and ten broad THINGS categories. Before the dish, EEG recovery was 0.490 for DINOv3, 0.175 for the VAE, and 0.153 for pixel PCA. After the untaught amplitude dish, those scores were 0.325, 0.077, and 0.093. DINOv3 therefore started higher and kept a larger share of the EEG code. No-dish balanced category accuracy, where chance is 10%, was 0.360, 0.206, and 0.211. Keeping only the first PCA component, trimmed DINOv3 recovered EEG at 0.187 before the dish and 0.160 after it; the VAE trimmed to the same <i>k</i>&nbsp;=&nbsp;1 recovered 0.079 before and 0.051 after.</p>
+
+    <h2>6. Conclusion</h2>
+    <p>A frozen spiking dish can carry a modern visual code if the pulses are a faithful amplitude image of that code. The same dish, driven by Poisson rates or by an untrained pixel squeeze, loses most of the structure. Synaptic teaching with the tested surrogate-gradient rules did not repair that loss. Learning the 64 pulse values did: held-out DINOv3 recovery rose from 0.273 to 0.332, and held-out EEG recovery rose with it, even though EEG was never the training target. The gain transferred across wirings and did not require a dish-specific adapter. DINOv3 features also survived the dish better than a VAE on held-out EEG. The cells remained untaught. What changed was the language used to address them.</p>
+
+    <h2>7. Future Work</h2>
+    <p>Three limits are now sharp enough to set the next experiments. First, the adapter still trails the equal-weighted clean-pulse ceiling of 0.346, so the pulse compression is better than PCA but not finished. Second, far-side carry at 0.156 shows that preserved information is spatially uneven, and a separate compression test failed, so readout size, stimulation geometry, and recurrent length scales should be treated as design variables rather than fixed background. Third, synaptic learning remains open. A teaching rule that survives membrane noise, or a local plasticity rule that does not require backpropagation through spikes, should be tested only after the input code is held fixed. Biological multielectrode recordings would then ask whether the same amplitude interface preserves a visual code in living tissue, not only in this Izhikevich sheet.</p>
+
+    <h2>References</h2>
+    <div class="refs">
+      <p>[1] Hebart et al. THINGS: A database of 1,854 object concepts and more than 26,000 naturalistic object images. 2019.</p>
+      <p>[2] Gifford et al. A large and rich EEG dataset for modeling human visual object recognition. NeuroImage, 2022.</p>
+      <p>[3] Oquab et al. DINOv2: Learning robust visual features without supervision. TMLR, 2024.</p>
+      <p>[4] Siméoni et al. DINOv3. 2025.</p>
+      <p>[5] Jaeger. The “echo state” approach to analysing and training recurrent neural networks. 2001.</p>
+      <p>[6] Maass, Natschläger, and Markram. Real-time computing without stable states. Neural Computation, 2002.</p>
+      <p>[7] Izhikevich. Simple model of spiking neurons. IEEE Transactions on Neural Networks, 2003.</p>
+      <p>[8] Neftci, Mostafa, and Zenke. Surrogate gradient learning in spiking neural networks. IEEE Signal Processing Magazine, 2019.</p>
+    </div>
+  </div>
+</body>
+</html>

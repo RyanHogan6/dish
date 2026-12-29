@@ -112,3 +112,56 @@ class DinoV3Encoder(ImageEncoder):
                 f"({len(paths)}, {self.feature_dim})"
             )
         return stacked
+
+    def encode_mid_patch_maps(
+        self,
+        paths: list[Path],
+        layer_index: int,
+        pool_rows: int,
+        pool_cols: int,
+    ) -> np.ndarray:
+        """Return mid-layer patch tokens pooled onto a small spatial grid.
+
+        Shape: (n_images, pool_rows, pool_cols, feature_dim).
+        """
+        torch = self._torch
+        maps: list[np.ndarray] = []
+        patch_side = self.image_size // 16
+        with torch.inference_mode():
+            for start in range(0, len(paths), self.batch_size):
+                batch_paths = paths[start : start + self.batch_size]
+                tensors = []
+                for path in batch_paths:
+                    image = Image.open(path).convert("RGB")
+                    tensors.append(self._transform(image))
+                    image.close()
+                batch = torch.stack(tensors, dim=0).to(self.device)
+                layers = self.model.get_intermediate_layers(
+                    batch,
+                    n=[int(layer_index)],
+                    reshape=False,
+                    return_class_token=False,
+                    norm=True,
+                )
+                patches = layers[0]
+                if patches.shape[1] != patch_side * patch_side:
+                    raise ValueError(
+                        f"Expected {patch_side * patch_side} patch tokens, "
+                        f"got {patches.shape[1]}"
+                    )
+                grid = patches.reshape(
+                    patches.shape[0],
+                    patch_side,
+                    patch_side,
+                    self.feature_dim,
+                ).permute(0, 3, 1, 2)
+                pooled = torch.nn.functional.adaptive_avg_pool2d(
+                    grid, (int(pool_rows), int(pool_cols))
+                )
+                pooled = pooled.permute(0, 2, 3, 1).contiguous()
+                maps.append(pooled.detach().cpu().numpy().astype(np.float32))
+        stacked = np.concatenate(maps, axis=0)
+        expected = (len(paths), int(pool_rows), int(pool_cols), self.feature_dim)
+        if stacked.shape != expected:
+            raise ValueError(f"DINOv3 patch maps shape {stacked.shape} != {expected}")
+        return stacked

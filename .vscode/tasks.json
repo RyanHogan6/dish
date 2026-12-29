@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Dish: setup",
+      "type": "shell",
+      "command": "bash scripts/setup.sh",
+      "problemMatcher": []
+    },
+    {
+      "label": "Dish: check setup",
+      "type": "shell",
+      "command": "python3 scripts/check_setup.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "Dish: unit tests",
+      "type": "shell",
+      "command": "python3 -m pytest tests",
+      "problemMatcher": []
+    }
+  ]
+}

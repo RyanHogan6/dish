@@ -1,7 +1,11 @@
-# Photos, EEG, cached features, and tokens stay out of git.
-data/
-results/
-third_party/
+# Photos, EEG, cached features, weights, and tokens stay out of git.
+/data/
+/third_party/
+/results/**
+!/results/published/
+!/results/published/**
+
+# Experiment dumps. Paper figures and published summaries are kept.
 *.npy
 *.npz
 *.zip
@@ -12,6 +16,9 @@ third_party/
 *.pth
 *.bin
 *.safetensors
+!paper/figures/*.png
+!paper/figures/*.jpg
+
 .env
 .env.*
 **/secrets*
@@ -23,3 +30,9 @@ __pycache__/
 venv/
 *.egg-info/
 .DS_Store
+.write_probe
+
+# Local notes that are not part of the public release.
+local-setup.md
+project-brief.md
+/viz/

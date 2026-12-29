@@ -1,0 +1,135 @@
+{
+  "experiment": "dino_trim_control",
+  "trim_k": 1,
+  "trim_fit": "training_pulses_pca",
+  "vae_no_dish_eeg_r": 0.17489511941186928,
+  "no_dish_eeg_r": 0.18693133996328246,
+  "no_dish_balanced_accuracy": 0.11952380952380952,
+  "dish_eeg_r": 0.16010048608360503,
+  "dish_balanced_accuracy": 0.1466599832915622,
+  "eeg_share_kept": 0.8564667974618508,
+  "balanced_share_kept": 2.3899015832263584,
+  "pulse_pca_explained": 0.14076915383338928,
+  "categories": [
+    "food",
+    "animal",
+    "clothing",
+    "container",
+    "electronic device",
+    "tool",
+    "vehicle",
+    "sports equipment",
+    "home decor",
+    "plant"
+  ],
+  "n_test_category_photos": 153,
+  "dish_rows": [
+    {
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "eeg_r": 0.16670689705140482,
+      "balanced_accuracy": 0.13468671679197994,
+      "firing_rate": 2.0232794284820557
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "eeg_r": 0.16280342933586497,
+      "balanced_accuracy": 0.15729323308270676,
+      "firing_rate": 2.023360013961792
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "eeg_r": 0.15836574185372262,
+      "balanced_accuracy": 0.10010025062656643,
+      "firing_rate": 2.0232315063476562
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "eeg_r": 0.1499695838116281,
+      "balanced_accuracy": 0.14090225563909775,
+      "firing_rate": 1.920681655406952
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "eeg_r": 0.14818312966697594,
+      "balanced_accuracy": 0.20279135338345866,
+      "firing_rate": 1.9205175042152405
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "eeg_r": 0.1469408122096105,
+      "balanced_accuracy": 0.1236842105263158,
+      "firing_rate": 1.9206662774085999
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "eeg_r": 0.16686152158928147,
+      "balanced_accuracy": 0.11984962406015039,
+      "firing_rate": 1.9301082491874695
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "eeg_r": 0.17025689192088758,
+      "balanced_accuracy": 0.19144736842105264,
+      "firing_rate": 1.930256187915802
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "eeg_r": 0.15510317215100758,
+      "balanced_accuracy": 0.13200501253132832,
+      "firing_rate": 1.9298330545425415
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "eeg_r": 0.16035719934424297,
+      "balanced_accuracy": 0.19629072681704263,
+      "firing_rate": 1.9139809012413025
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "eeg_r": 0.17554054579332493,
+      "balanced_accuracy": 0.16466165413533834,
+      "firing_rate": 1.9143183827400208
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "eeg_r": 0.15606730374148284,
+      "balanced_accuracy": 0.13528822055137843,
+      "firing_rate": 1.9139031171798706
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "eeg_r": 0.1588553786999835,
+      "balanced_accuracy": 0.12393483709273186,
+      "firing_rate": 1.786233127117157
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "eeg_r": 0.1651066014370472,
+      "balanced_accuracy": 0.1530419799498747,
+      "firing_rate": 1.7864148616790771
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "eeg_r": 0.16038908264761034,
+      "balanced_accuracy": 0.12392230576441103,
+      "firing_rate": 1.7869561910629272
+    }
+  ],
+  "seconds": 977.2151868343353,
+  "gpu_cost_usd": 0.26873417637944225
+}

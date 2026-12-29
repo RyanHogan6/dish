@@ -1,0 +1,186 @@
+{
+  "stage": 2,
+  "stopped_after": "stage2",
+  "wiring_seed": 0,
+  "test_photos_scored": false,
+  "readout_confirm": {
+    "centered_across_photos": true,
+    "uncentered_readout_corr": 0.8491845175802798,
+    "centered_readout_corr": 0.8491845177630362,
+    "ceiling": 0.9896415637409207,
+    "pass_mark": 0.7917132509927366,
+    "passed": true
+  },
+  "linear_start_gap_vs_pca": 7.748603820800781e-07,
+  "noise_seeds": [
+    11,
+    22,
+    33
+  ],
+  "scores": {
+    "pca": {
+      "seeds": [
+        {
+          "noise_seed": 11,
+          "val_dino_r": 0.26741124093563445,
+          "firing_rate": 2.0219011306762695,
+          "alpha": 10000.0
+        },
+        {
+          "noise_seed": 22,
+          "val_dino_r": 0.26555195158801903,
+          "firing_rate": 2.0211470127105713,
+          "alpha": 10000.0
+        },
+        {
+          "noise_seed": 33,
+          "val_dino_r": 0.26733649582059005,
+          "firing_rate": 2.0212855339050293,
+          "alpha": 10000.0
+        }
+      ],
+      "mean_val_dino_r": 0.26676656278141453,
+      "mean_firing_rate": 2.02144455909729,
+      "pulse_min": 0.0,
+      "pulse_max": 1.0,
+      "n_pulses": 64
+    },
+    "random_projection": {
+      "seeds": [
+        {
+          "noise_seed": 11,
+          "val_dino_r": 0.26108120356703424,
+          "firing_rate": 2.0134379863739014,
+          "alpha": 10000.0
+        },
+        {
+          "noise_seed": 22,
+          "val_dino_r": 0.2582879309566359,
+          "firing_rate": 2.013521194458008,
+          "alpha": 10000.0
+        },
+        {
+          "noise_seed": 33,
+          "val_dino_r": 0.25819604372476224,
+          "firing_rate": 2.0132317543029785,
+          "alpha": 10000.0
+        }
+      ],
+      "mean_val_dino_r": 0.25918839274947747,
+      "mean_firing_rate": 2.013396978378296,
+      "pulse_min": 0.0,
+      "pulse_max": 1.0,
+      "n_pulses": 64
+    },
+    "linear_dish": {
+      "seeds": [
+        {
+          "noise_seed": 11,
+          "val_dino_r": 0.3104112635347699,
+          "firing_rate": 2.025592565536499,
+          "alpha": 10000.0
+        },
+        {
+          "noise_seed": 22,
+          "val_dino_r": 0.3093420130799818,
+          "firing_rate": 2.025397300720215,
+          "alpha": 10000.0
+        },
+        {
+          "noise_seed": 33,
+          "val_dino_r": 0.31327056053511326,
+          "firing_rate": 2.025820016860962,
+          "alpha": 10000.0
+        }
+      ],
+      "mean_val_dino_r": 0.31100794571662166,
+      "mean_firing_rate": 2.0256032943725586,
+      "pulse_min": 0.0,
+      "pulse_max": 1.0,
+      "n_pulses": 64
+    },
+    "linear_no_dish": {
+      "seeds": [
+        {
+          "noise_seed": 11,
+          "val_dino_r": 0.29913816184189124,
+          "firing_rate": 2.015516519546509,
+          "alpha": 10000.0
+        },
+        {
+          "noise_seed": 22,
+          "val_dino_r": 0.30093230118977854,
+          "firing_rate": 2.016125202178955,
+          "alpha": 1000.0
+        },
+        {
+          "noise_seed": 33,
+          "val_dino_r": 0.3020747552261234,
+          "firing_rate": 2.015366792678833,
+          "alpha": 10000.0
+        }
+      ],
+      "mean_val_dino_r": 0.30071507275259773,
+      "mean_firing_rate": 2.015669504801432,
+      "pulse_min": 0.0,
+      "pulse_max": 1.0,
+      "n_pulses": 64
+    },
+    "two_layer_dish": {
+      "seeds": [
+        {
+          "noise_seed": 11,
+          "val_dino_r": 0.32931207437606824,
+          "firing_rate": 1.9930890798568726,
+          "alpha": 10000.0
+        },
+        {
+          "noise_seed": 22,
+          "val_dino_r": 0.33021642484439184,
+          "firing_rate": 1.9929331541061401,
+          "alpha": 10000.0
+        },
+        {
+          "noise_seed": 33,
+          "val_dino_r": 0.328157420113222,
+          "firing_rate": 1.9928605556488037,
+          "alpha": 10000.0
+        }
+      ],
+      "mean_val_dino_r": 0.329228639777894,
+      "mean_firing_rate": 1.9929609298706055,
+      "pulse_min": 6.025583388691302e-06,
+      "pulse_max": 0.9999161958694458,
+      "n_pulses": 64
+    },
+    "two_layer_no_dish": {
+      "seeds": [
+        {
+          "noise_seed": 11,
+          "val_dino_r": 0.3166702524569885,
+          "firing_rate": 1.9744274616241455,
+          "alpha": 1000.0
+        },
+        {
+          "noise_seed": 22,
+          "val_dino_r": 0.3131624484675601,
+          "firing_rate": 1.9783090353012085,
+          "alpha": 1000.0
+        },
+        {
+          "noise_seed": 33,
+          "val_dino_r": 0.31553999432890073,
+          "firing_rate": 1.976935863494873,
+          "alpha": 1000.0
+        }
+      ],
+      "mean_val_dino_r": 0.3151242317511498,
+      "mean_firing_rate": 1.976557453473409,
+      "pulse_min": 0.0018151237163692713,
+      "pulse_max": 0.9985874891281128,
+      "n_pulses": 64
+    }
+  },
+  "seconds": 1025.8402712345123,
+  "gpu_cost_usd": 0.2821060745894909
+}

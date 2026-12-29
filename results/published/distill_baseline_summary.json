@@ -1,0 +1,58 @@
+{
+  "teaching_paused": true,
+  "goal": "distillation",
+  "input": "untrained grayscale 8x8, 8 sites x 8 frames, amplitude code",
+  "target": "DINOv3 mid-layer pooled code, train-only PCA to 64",
+  "frozen_dish": {
+    "pulse_mode": "amplitude",
+    "pulse_amplitude": 36.0,
+    "timing": "together",
+    "max_rate_hz": 80,
+    "record_mode": "both",
+    "recurrent": true,
+    "membrane_noise_scale": 1.0
+  },
+  "pixel_pulses_no_dish_val_dino_r": 0.11178554487145764,
+  "pixel_pulses_no_dish_test_dino_r": 0.13058174859195898,
+  "pixel_pulses_no_dish_alpha": 100.0,
+  "untaught_dish": [
+    {
+      "seed": 0,
+      "val_dino_r": 0.12236223197234228,
+      "test_dino_r": 0.12069218057288486,
+      "alpha": 10000.0,
+      "firing_rate": 1.91033935546875
+    },
+    {
+      "seed": 1,
+      "val_dino_r": 0.12473889268034016,
+      "test_dino_r": 0.12241259673513183,
+      "alpha": 10000.0,
+      "firing_rate": 1.8150506019592285
+    },
+    {
+      "seed": 2,
+      "val_dino_r": 0.1261263908196488,
+      "test_dino_r": 0.1309587469056227,
+      "alpha": 10000.0,
+      "firing_rate": 1.8232241868972778
+    },
+    {
+      "seed": 3,
+      "val_dino_r": 0.12269538610273777,
+      "test_dino_r": 0.11962696886851655,
+      "alpha": 10000.0,
+      "firing_rate": 1.7838592529296875
+    },
+    {
+      "seed": 4,
+      "val_dino_r": 0.12536199471046747,
+      "test_dino_r": 0.1272733946094502,
+      "alpha": 10000.0,
+      "firing_rate": 1.690061092376709
+    }
+  ],
+  "untaught_mean_test_dino_r": 0.12419277753832123,
+  "dino_input_reference_test_dino_r": 0.2725,
+  "dino_pulses_reference_test_dino_r": 0.3457
+}

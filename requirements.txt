@@ -1,4 +1,4 @@
-numpy>=1.26
+numpy>=1.26,<2
 scipy>=1.11
 scikit-learn>=1.3
 matplotlib>=3.8
@@ -6,7 +6,17 @@ pillow>=10.0
 pyyaml>=6.0
 torch>=2.1
 torchvision>=0.16
-transformers>=4.36
+# transformers 5.x needs torch>=2.6; this repo is on torch 2.2 locally.
+transformers>=4.36,<5
 huggingface_hub>=0.20
 tqdm>=4.66
 pytest>=7.4
+modal>=0.73
+# Intel Mac wheels: cbor2 6.x tries to compile with Rust.
+cbor2>=5.6,<6
+omegaconf>=2.3
+ftfy>=6.1
+regex>=2023.0
+termcolor>=2.0
+torchmetrics>=1.0
+submitit>=1.5

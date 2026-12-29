@@ -1,0 +1,106 @@
+{
+  "experiment": "vae_trim_control",
+  "trim_k": 1,
+  "trim_fit": "fit_photo_vae_latents_pca",
+  "k_chosen_on": "matched_to_dino_trim_k1",
+  "no_dish_eeg_r": 0.0792865037204953,
+  "dish_eeg_r": 0.05145436806543629,
+  "eeg_share_kept": 0.6489675499732688,
+  "untrimmed_vae_no_dish_eeg_r": 0.17489511941186928,
+  "untrimmed_vae_dish_eeg_r": 0.07714563193459026,
+  "pulse_pca_explained": 0.04291887953877449,
+  "dish_rows": [
+    {
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "eeg_r": 0.049206214958252406,
+      "firing_rate": 2.0204577445983887
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "eeg_r": 0.08029980330129262,
+      "firing_rate": 2.0204262733459473
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "eeg_r": 0.05789781779436225,
+      "firing_rate": 2.020585298538208
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "eeg_r": 0.02873514718888839,
+      "firing_rate": 1.9198469519615173
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "eeg_r": 0.031423895320908536,
+      "firing_rate": 1.9192518591880798
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "eeg_r": 0.050632650915982944,
+      "firing_rate": 1.9196633696556091
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "eeg_r": 0.051358703486412235,
+      "firing_rate": 1.9258161783218384
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "eeg_r": 0.053264401972116945,
+      "firing_rate": 1.9260245561599731
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "eeg_r": 0.05839024478120462,
+      "firing_rate": 1.9260351061820984
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "eeg_r": 0.06664027692051008,
+      "firing_rate": 1.9008212685585022
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "eeg_r": 0.04138176442386088,
+      "firing_rate": 1.9004365801811218
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "eeg_r": 0.027110696823646106,
+      "firing_rate": 1.9004331827163696
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "eeg_r": 0.07667007233364358,
+      "firing_rate": 1.7815260291099548
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "eeg_r": 0.05497401896659761,
+      "firing_rate": 1.7809448838233948
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "eeg_r": 0.04382981179386526,
+      "firing_rate": 1.7819867134094238
+    }
+  ],
+  "seconds": 943.1949524879456,
+  "gpu_cost_usd": 0.25937861193418504
+}

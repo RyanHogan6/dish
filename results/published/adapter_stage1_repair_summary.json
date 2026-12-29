@@ -1,0 +1,90 @@
+{
+  "stage": "1_repair",
+  "stopped_after": "stage1_repair",
+  "test_photos_scored": false,
+  "existing_standin_train_spike_corr": 0.29527341291275855,
+  "existing_standin_val_pca_spike_corr": 0.2789714858924015,
+  "existing_standin_val_altered_spike_corr": 0.29460322843584774,
+  "data_curve": [
+    {
+      "fraction": 0.25,
+      "n_patterns": 14890,
+      "standin_val_pca_spike_corr": 0.22287049625309935,
+      "standin_val_altered_spike_corr": 0.23496671920375972,
+      "ridge_val_pca_spike_corr": 0.2674990426955333,
+      "ridge_val_altered_spike_corr": 0.3038908643129878
+    },
+    {
+      "fraction": 0.5,
+      "n_patterns": 29780,
+      "standin_val_pca_spike_corr": 0.25237992524577024,
+      "standin_val_altered_spike_corr": 0.26600541817216317,
+      "ridge_val_pca_spike_corr": 0.26844113696475225,
+      "ridge_val_altered_spike_corr": 0.30645017955419096
+    },
+    {
+      "fraction": 1.0,
+      "n_patterns": 59560,
+      "standin_val_pca_spike_corr": 0.28456815699847854,
+      "standin_val_altered_spike_corr": 0.30273756848730543,
+      "ridge_val_pca_spike_corr": 0.2689762403719584,
+      "ridge_val_altered_spike_corr": 0.30865716297910684
+    }
+  ],
+  "more_data_helps": true,
+  "recorded_more_patterns": false,
+  "ridge_alpha": 10000.0,
+  "spike_pca_grid": [
+    {
+      "k": 8,
+      "val_dino_r_from_dish_avg": 0.11414444866723521
+    },
+    {
+      "k": 16,
+      "val_dino_r_from_dish_avg": 0.15886362356666262
+    },
+    {
+      "k": 32,
+      "val_dino_r_from_dish_avg": 0.21182518416547927
+    },
+    {
+      "k": 64,
+      "val_dino_r_from_dish_avg": 0.24388530384846485
+    },
+    {
+      "k": 128,
+      "val_dino_r_from_dish_avg": 0.25371338322324133
+    },
+    {
+      "k": 256,
+      "val_dino_r_from_dish_avg": 0.25763809321356346
+    },
+    {
+      "k": 512,
+      "val_dino_r_from_dish_avg": 0.260674812312346
+    }
+  ],
+  "chosen_spike_components": 512,
+  "ceiling_formula": "sqrt(2 * r_half / (1 + r_half))",
+  "ceiling_formula_note": "r_half is the correlation between readout outputs from two 10-repeat averages. A perfect stand-in scored against the 20-repeat average reaches this ceiling.",
+  "validation_pca_readout": {
+    "dish_half_readout_corr": 1.0,
+    "ceiling": 1.0,
+    "standin_readout_corr": 0.3944016172207522,
+    "standin_over_ceiling": 0.3944016172207522,
+    "pass_mark": 0.8,
+    "passed": false
+  },
+  "validation_altered_readout": {
+    "dish_half_readout_corr": 1.0,
+    "ceiling": 1.0,
+    "standin_readout_corr": 0.42040875858110227,
+    "standin_over_ceiling": 0.42040875858110227,
+    "pass_mark": 0.8,
+    "passed": false
+  },
+  "passed": false,
+  "seconds": 543.6391360759735,
+  "gpu_cost_usd": 0.14950076910853388,
+  "device": "cuda"
+}

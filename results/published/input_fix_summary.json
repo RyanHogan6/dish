@@ -1,0 +1,205 @@
+{
+  "teaching_paused": true,
+  "earlier_0247_stimulus": {
+    "pulse_mode": "even_phase_accumulator",
+    "detail": "The 0.247 run used a continuous phase accumulator, not the later per-frame integer schedule. Each step added rate * 80 Hz * 1 ms / 1000 to a per-site phase. A binary pulse of amplitude 22 was emitted whenever phase reached 1, then phase was reduced by 1. Phase carried across the 8 frames. Frame length was 20 ms, max_rate_hz 80, membrane noise off, connections on, record_mode both.",
+    "frame_steps": 20,
+    "n_frames": 8,
+    "max_rate_hz": 80,
+    "pulse_amplitude": 22.0,
+    "binary_pulses": true
+  },
+  "step1": [
+    {
+      "name": "clean_rates",
+      "val_dino_r": 0.341893537713241,
+      "alpha": 1.0,
+      "pulses_per_site_frame": null,
+      "stim_ms": 160.0
+    },
+    {
+      "name": "amplitude",
+      "val_dino_r": 0.341893537713241,
+      "alpha": 1.0,
+      "pulses_per_site_frame": 1.0,
+      "stim_ms": 160.0
+    },
+    {
+      "name": "even_x5",
+      "val_dino_r": 0.3186266997206061,
+      "alpha": 100.0,
+      "pulses_per_site_frame": 3.9920296669006348,
+      "stim_ms": 800.0
+    },
+    {
+      "name": "poisson_x5",
+      "val_dino_r": 0.17808821450063428,
+      "alpha": 10000.0,
+      "pulses_per_site_frame": 4.052668571472168,
+      "stim_ms": 800.0
+    },
+    {
+      "name": "even_x10",
+      "val_dino_r": 0.33177800348922426,
+      "alpha": 1000.0,
+      "pulses_per_site_frame": 8.046606063842773,
+      "stim_ms": 1600.0
+    },
+    {
+      "name": "poisson_x10",
+      "val_dino_r": 0.21824387086488828,
+      "alpha": 1000.0,
+      "pulses_per_site_frame": 8.106850624084473,
+      "stim_ms": 1600.0
+    }
+  ],
+  "step1_pass_dino_r": 0.31,
+  "step1_passed": true,
+  "step2": [
+    {
+      "timing": "together",
+      "pulse_amplitude": 8.0,
+      "val_dino_r": 0.053725304469886846,
+      "alpha": 1000.0,
+      "firing_rate": 0.0009259434300474823,
+      "firing_gap": 1.9990740565699525
+    },
+    {
+      "timing": "together",
+      "pulse_amplitude": 12.0,
+      "val_dino_r": 0.11423427398833079,
+      "alpha": 1000.0,
+      "firing_rate": 0.005201694555580616,
+      "firing_gap": 1.9947983054444194
+    },
+    {
+      "timing": "together",
+      "pulse_amplitude": 16.0,
+      "val_dino_r": 0.15377084216773468,
+      "alpha": 1000.0,
+      "firing_rate": 0.6001178622245789,
+      "firing_gap": 1.3998821377754211
+    },
+    {
+      "timing": "together",
+      "pulse_amplitude": 22.0,
+      "val_dino_r": 0.20297639017005603,
+      "alpha": 1000.0,
+      "firing_rate": 1.1531689167022705,
+      "firing_gap": 0.8468310832977295
+    },
+    {
+      "timing": "together",
+      "pulse_amplitude": 28.0,
+      "val_dino_r": 0.2412600583068945,
+      "alpha": 10000.0,
+      "firing_rate": 1.8914597034454346,
+      "firing_gap": 0.10854029655456543
+    },
+    {
+      "timing": "together",
+      "pulse_amplitude": 36.0,
+      "val_dino_r": 0.2651133102506096,
+      "alpha": 10000.0,
+      "firing_rate": 2.020345449447632,
+      "firing_gap": 0.020345449447631836
+    },
+    {
+      "timing": "staggered",
+      "pulse_amplitude": 8.0,
+      "val_dino_r": 0.027294491136946538,
+      "alpha": 100.0,
+      "firing_rate": 0.0004757642454933375,
+      "firing_gap": 1.9995242357545067
+    },
+    {
+      "timing": "staggered",
+      "pulse_amplitude": 12.0,
+      "val_dino_r": 0.07197420385211539,
+      "alpha": 1000.0,
+      "firing_rate": 0.0014218608848750591,
+      "firing_gap": 1.998578139115125
+    },
+    {
+      "timing": "staggered",
+      "pulse_amplitude": 16.0,
+      "val_dino_r": 0.11783142215504984,
+      "alpha": 100.0,
+      "firing_rate": 0.00311749498359859,
+      "firing_gap": 1.9968825050164014
+    },
+    {
+      "timing": "staggered",
+      "pulse_amplitude": 22.0,
+      "val_dino_r": 0.16853797482087735,
+      "alpha": 1000.0,
+      "firing_rate": 0.6602591872215271,
+      "firing_gap": 1.339740812778473
+    },
+    {
+      "timing": "staggered",
+      "pulse_amplitude": 28.0,
+      "val_dino_r": 0.2088525332144044,
+      "alpha": 1000.0,
+      "firing_rate": 1.0300148725509644,
+      "firing_gap": 0.9699851274490356
+    },
+    {
+      "timing": "staggered",
+      "pulse_amplitude": 36.0,
+      "val_dino_r": 0.2551773350105902,
+      "alpha": 10000.0,
+      "firing_rate": 1.7780059576034546,
+      "firing_gap": 0.2219940423965454
+    }
+  ],
+  "chosen": {
+    "timing": "together",
+    "pulse_amplitude": 36.0,
+    "val_dino_r": 0.2651133102506096,
+    "alpha": 10000.0,
+    "firing_rate": 2.020345449447632,
+    "firing_gap": 0.020345449447631836
+  },
+  "best_code": "amplitude",
+  "step3": [
+    {
+      "seed": 0,
+      "test_dino_r": 0.2796557510779153,
+      "firing_rate": 2.021425724029541,
+      "alpha": 10000.0,
+      "passed": true
+    },
+    {
+      "seed": 1,
+      "test_dino_r": 0.266186827766839,
+      "firing_rate": 1.918774962425232,
+      "alpha": 10000.0,
+      "passed": true
+    },
+    {
+      "seed": 2,
+      "test_dino_r": 0.26754039373197347,
+      "firing_rate": 1.9291362762451172,
+      "alpha": 10000.0,
+      "passed": true
+    },
+    {
+      "seed": 3,
+      "test_dino_r": 0.26407315615881316,
+      "firing_rate": 1.9048871994018555,
+      "alpha": 10000.0,
+      "passed": true
+    },
+    {
+      "seed": 4,
+      "test_dino_r": 0.28513691250796513,
+      "firing_rate": 1.781189203262329,
+      "alpha": 10000.0,
+      "passed": true
+    }
+  ],
+  "step3_mean_dino_r": 0.27251860824870117,
+  "step3_passed": true,
+  "stopped_after": "step3"
+}

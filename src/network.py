@@ -34,6 +34,13 @@ class DishConfig:
     pulse_amplitude: float
     pad_spread: float
     seed: int
+    noise_seed: int | None = None
+    recurrent: bool = True
+    membrane_noise: bool = True
+    pulse_mode: str = "poisson"
+    membrane_noise_scale: float = 1.0
+    stagger_steps: int = 0
+    response_delay_steps: int = 0
 
     @property
     def n_neurons(self) -> int:
@@ -61,6 +68,15 @@ def dish_config_from_yaml(config: dict[str, Any]) -> DishConfig:
         pulse_amplitude=float(d["pulse_amplitude"]),
         pad_spread=float(d["pad_spread"]),
         seed=int(config["seed"]),
+        noise_seed=(
+            None if config.get("noise_seed") is None else int(config["noise_seed"])
+        ),
+        recurrent=bool(d.get("recurrent", True)),
+        membrane_noise=bool(d.get("membrane_noise", True)),
+        pulse_mode=str(d.get("pulse_mode", "poisson")),
+        membrane_noise_scale=float(d.get("membrane_noise_scale", 1.0)),
+        stagger_steps=int(d.get("stagger_steps", 0)),
+        response_delay_steps=int(d.get("response_delay_steps", 0)),
     )
 
 
@@ -91,6 +107,8 @@ class SimulatedDish:
         self.c = np.where(self.is_exc, -65.0 + 15.0 * r**2, -65.0)
         self.d = np.where(self.is_exc, 8.0 - 6.0 * r**2, 2.0)
         self.noise_sd = np.where(self.is_exc, config.noise_exc, config.noise_inh)
+        if not config.membrane_noise:
+            self.noise_sd = np.zeros_like(self.noise_sd)
 
         diff = self.positions[:, None, :] - self.positions[None, :, :]
         dist = np.linalg.norm(diff, axis=-1)
@@ -102,6 +120,8 @@ class SimulatedDish:
         mags = rng.uniform(0.5, 1.5, size=(n, n))
         signs = np.where(self.is_exc, config.w_exc, -config.w_inh)[:, None]
         self.W = (mask * mags * signs).astype(F32)
+        if not config.recurrent:
+            self.W = np.zeros_like(self.W)
 
         pad_rows = int(np.sqrt(config.n_pads))
         pad_cols = config.n_pads // pad_rows
@@ -113,7 +133,12 @@ class SimulatedDish:
         self.coupling = np.exp(
             -(pad_dist**2) / (2 * config.pad_spread**2)
         ).astype(F32)
-        self._rng = np.random.default_rng(rng.integers(2**63))
+        if config.pulse_mode not in {"poisson", "even", "amplitude"}:
+            raise ValueError(f"Unknown pulse_mode {config.pulse_mode}")
+        if config.noise_seed is None:
+            self._rng = np.random.default_rng(rng.integers(2**63))
+        else:
+            self._rng = np.random.default_rng(int(config.noise_seed))
 
     def rates_to_pulses(self, rates: np.ndarray) -> np.ndarray:
         """Map 64 image numbers in [0, 1] to pad intensities."""
@@ -170,6 +195,171 @@ class SimulatedDish:
         for start in range(0, pad_rates.shape[0], batch_size):
             chunks.append(self.run(pad_rates[start : start + batch_size]))
         return np.concatenate(chunks, axis=0)
+
+    def run_spatiotemporal(
+        self,
+        site_rates: np.ndarray,
+        stim_pad_indices: np.ndarray,
+        warmup_steps: int,
+        frame_steps: int,
+        response_steps: int,
+        n_bins: int,
+        record_mode: str = "response",
+        return_pulses: bool = False,
+    ):
+        """Drive a few pads with a timed pulse sequence and return binned spikes.
+
+        site_rates: (batch, n_frames, n_sites) in [0, 1]
+        record_mode: response, stimulus, or both
+        returns: (batch, n_bins_out, n_neurons)
+        """
+        cfg = self.config
+        stim = np.clip(np.asarray(site_rates, dtype=F32), 0.0, 1.0)
+        if stim.ndim != 3:
+            raise ValueError(f"Expected (batch, frames, sites) rates, got {stim.shape}")
+        pad_index = np.asarray(stim_pad_indices, dtype=np.int64)
+        if pad_index.ndim != 1 or pad_index.shape[0] != stim.shape[2]:
+            raise ValueError("stim_pad_indices must match the site count")
+        if np.any(pad_index < 0) or np.any(pad_index >= cfg.n_pads):
+            raise ValueError("stim_pad_indices must land on the 64-pad grid")
+        if record_mode not in {"response", "stimulus", "both"}:
+            raise ValueError(f"Unknown record_mode {record_mode}")
+        if record_mode != "stimulus" and response_steps % n_bins != 0:
+            raise ValueError("response_steps must be divisible by n_bins")
+
+        batch, n_frames, n_sites = stim.shape
+        n = cfg.n_neurons
+        v = np.full((batch, n), -65.0, dtype=F32)
+        u = (self.b * v).astype(F32)
+        a, b, c, d = (x.astype(F32) for x in (self.a, self.b, self.c, self.d))
+        noise_sd = self.noise_sd.astype(F32)
+        i_syn = np.zeros((batch, n), dtype=F32)
+        syn_decay = F32(np.exp(-cfg.dt / cfg.tau_syn))
+        coupling = self.coupling[pad_index]
+        spikes = np.zeros((batch, n), dtype=bool)
+        stim_steps = n_frames * frame_steps
+        if record_mode == "stimulus":
+            n_bins_out = n_frames
+        elif record_mode == "both":
+            n_bins_out = n_frames + n_bins
+        else:
+            n_bins_out = n_bins
+        binned = np.zeros((batch, n_bins_out, n), dtype=F32)
+        delay_steps = 0 if record_mode == "stimulus" else int(cfg.response_delay_steps)
+        total_steps = warmup_steps + stim_steps + (
+            0 if record_mode == "stimulus" else delay_steps + response_steps
+        )
+        stim_start = warmup_steps
+        stim_end = warmup_steps + stim_steps
+        record_response_start = stim_end + delay_steps
+        response_bin_width = max(response_steps // max(n_bins, 1), 1)
+        delivered = np.zeros((batch, n_frames, n_sites), dtype=F32)
+        noise_scale = F32(cfg.membrane_noise_scale if cfg.membrane_noise else 0.0)
+        even_remainder = np.zeros((batch, n_sites), dtype=F32)
+        even_schedule = np.zeros((batch, frame_steps, n_sites), dtype=bool)
+        last_frame = -1
+
+        for k in range(total_steps):
+            i_syn *= syn_decay
+            if spikes.any():
+                i_syn += spikes.astype(F32) @ self.W
+            if noise_scale > 0:
+                current = i_syn + (noise_sd * noise_scale) * self._rng.standard_normal(
+                    (batch, n), dtype=F32
+                )
+            else:
+                current = i_syn
+            in_stim = stim_start <= k < stim_end
+            if in_stim:
+                frame = (k - stim_start) // frame_steps
+                p_pulse = stim[:, frame, :] * F32(cfg.max_rate_hz * cfg.dt / 1000.0)
+                if cfg.pulse_mode == "amplitude":
+                    step_in_frame = (k - stim_start) % frame_steps
+                    pulses = np.zeros((batch, n_sites), dtype=F32)
+                    for site in range(n_sites):
+                        fire_at = (site * int(cfg.stagger_steps)) % frame_steps
+                        if step_in_frame == fire_at:
+                            pulses[:, site] = stim[:, frame, site]
+                elif cfg.pulse_mode == "even":
+                    if frame != last_frame:
+                        expected = stim[:, frame, :] * F32(
+                            cfg.max_rate_hz * frame_steps * cfg.dt / 1000.0
+                        )
+                        even_remainder = even_remainder + expected
+                        n_fire = np.floor(even_remainder).astype(np.int32)
+                        even_remainder = even_remainder - n_fire.astype(F32)
+                        even_schedule = np.zeros((batch, frame_steps, n_sites), dtype=bool)
+                        for b in range(batch):
+                            for s in range(n_sites):
+                                count = int(n_fire[b, s])
+                                if count <= 0:
+                                    continue
+                                slots = np.linspace(0, frame_steps - 1, count)
+                                even_schedule[b, np.rint(slots).astype(np.int32), s] = True
+                        last_frame = frame
+                    pulses = even_schedule[:, (k - stim_start) % frame_steps, :]
+                else:
+                    pulses = self._rng.uniform(size=(batch, n_sites)) < p_pulse
+                delivered[:, frame, :] += pulses.astype(F32)
+                if np.any(pulses):
+                    current += (pulses.astype(F32) @ coupling) * F32(
+                        cfg.pulse_amplitude
+                    )
+            for _ in range(2):
+                v += F32(0.5) * (
+                    F32(0.04) * v * v + F32(5.0) * v + F32(140.0) - u + current
+                )
+                np.minimum(v, F32(35.0), out=v)
+                u += a * (b * v - u)
+            spikes = v >= 30.0
+            if spikes.any():
+                v = np.where(spikes, c, v)
+                u += spikes * d
+            if in_stim and record_mode in {"stimulus", "both"}:
+                binned[:, frame, :] += spikes
+            if k >= record_response_start and record_mode in {"response", "both"}:
+                bin_i = (k - record_response_start) // response_bin_width
+                offset = n_frames if record_mode == "both" else 0
+                binned[:, offset + bin_i, :] += spikes
+        if return_pulses:
+            return binned, delivered
+        return binned
+
+    def transform_spatiotemporal(
+        self,
+        site_rates: np.ndarray,
+        batch_size: int,
+        stim_pad_indices: np.ndarray,
+        warmup_steps: int,
+        frame_steps: int,
+        response_steps: int,
+        n_bins: int,
+        record_mode: str = "response",
+        return_pulses: bool = False,
+    ):
+        chunks = []
+        pulse_chunks = []
+        for start in range(0, site_rates.shape[0], batch_size):
+            result = self.run_spatiotemporal(
+                site_rates[start : start + batch_size],
+                stim_pad_indices,
+                warmup_steps,
+                frame_steps,
+                response_steps,
+                n_bins,
+                record_mode=record_mode,
+                return_pulses=return_pulses,
+            )
+            if return_pulses:
+                binned, delivered = result
+                chunks.append(binned)
+                pulse_chunks.append(delivered)
+            else:
+                chunks.append(result)
+        spikes = np.concatenate(chunks, axis=0)
+        if return_pulses:
+            return spikes, np.concatenate(pulse_chunks, axis=0)
+        return spikes
 
 
 def build_network(config: dict[str, Any]) -> SimulatedDish:

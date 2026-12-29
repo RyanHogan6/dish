@@ -1,0 +1,180 @@
+# Preservation suite: same THINGS-EEG2 photos and pulse code, then ask
+# whether the dish, a trivial stimulus, or a standard reservoir keeps the input.
+# Teaching runs only if a dish condition recovers the pulse code above chance.
+
+seed: 0
+
+paths:
+  project_root: .
+  data_dir: data
+  raw_dir: data/raw
+  extracted_dir: data/extracted
+  cache_dir: data/cache
+  results_dir: results
+  figures_dir: results/figures
+
+dataset:
+  name: things-eeg2
+  subject: sub-01
+  n_channels: 17
+  n_train_images: 16540
+  n_test_images: 200
+  n_train_concepts: 1654
+  n_test_concepts: 200
+  images_per_train_concept: 10
+  train_repeats: 4
+  test_repeats: 80
+  n_timepoints: 100
+  sampling_hz: 100
+  training_images_dirname: training_images
+  test_images_dirname: test_images
+  metadata_filename: image_metadata.npy
+  license_filename: LICENSE.txt
+  eeg_zip_filename: sub-01.zip
+  eeg_train_filename: preprocessed_eeg_training.npy
+  eeg_test_filename: preprocessed_eeg_test.npy
+  forbidden_standins:
+    - mnist
+    - digits
+    - sklearn.datasets
+
+encoder:
+  name: dinov3
+  model_id: dinov3_vits16_pretrain_lvd1689m
+  hub_name: dinov3_vits16
+  repo_dir: third_party/dinov3
+  checkpoint_filename: dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  checkpoint_path: data/weights/dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  checkpoint_env_var: DINOV3_CHECKPOINT
+  feature: mid_patch_tokens
+  feature_dim: 384
+  mid_layer_index: 7
+  image_size: 224
+  batch_size: 16
+  device: auto
+  cache_filename: dinov3_vits16_mid7_pool2x4.npy
+  cache_filename_16: dinov3_vits16_mid7_pool4x4.npy
+  token_env_vars:
+    - HF_TOKEN
+    - HUGGING_FACE_HUB_TOKEN
+
+image_features:
+  pca_dim: 64
+  scale_min: 0.0
+  scale_max: 1.0
+
+stimulus:
+  n_sites: 8
+  n_frames: 8
+  pool_rows: 2
+  pool_cols: 4
+  stim_pad_indices: [9, 12, 14, 17, 41, 44, 46, 49]
+  n_sites_16: 16
+  pool_rows_16: 4
+  pool_cols_16: 4
+  stim_pad_indices_16: [9, 10, 12, 13, 17, 18, 20, 21, 41, 42, 44, 45, 49, 50, 52, 53]
+
+eeg:
+  window_start_ms: 70
+  window_end_ms: 200
+  pca_dim: 64
+  time_unit_seconds_if_max_abs_below: 10.0
+
+split:
+  held_out: official_test
+  group_by: concept
+
+ridge:
+  alpha: 100.0
+  fit_intercept: true
+
+dish:
+  grid_rows: 16
+  grid_cols: 16
+  n_pads: 64
+  frac_exc: 0.8
+  conn_lambda: 0.25
+  mean_in_degree: 24
+  w_exc: 1.6
+  w_inh: 4.0
+  tau_syn: 5.0
+  noise_exc: 1.2
+  noise_inh: 0.8
+  dt: 1.0
+  n_steps: 40
+  warmup_steps: 40
+  max_rate_hz: 40
+  pulse_amplitude: 22.0
+  pad_spread: 0.18
+  batch_size: 64
+  frame_steps: 20
+  response_steps: 200
+  n_bins: 10
+
+reservoir:
+  n_hidden: 256
+  spectral_radius: 0.9
+  leak: 0.3
+  input_scale: 0.8
+
+teaching:
+  device: auto
+  epochs: 8
+  input_epochs: 8
+  batch_size: 32
+  lr: 0.001
+  weight_decay: 0.0
+  surrogate_scale: 10.0
+  train_coupling: true
+  eval_batch_size: 32
+  record_mode: both
+  best_condition: rate_high
+
+preservation:
+  chance_abs_max: 0.05
+  trivial_n_patterns: 8
+  trivial_repeats_train: 24
+  trivial_repeats_test: 16
+  teaching_gate_pulse_recovery_r: 0.05
+  sweep:
+    - name: baseline_response
+      record_mode: response
+    - name: record_stimulus
+      record_mode: stimulus
+    - name: record_both
+      record_mode: both
+    - name: pulse_amplitude_low
+      record_mode: both
+      pulse_amplitude: 10.0
+    - name: pulse_amplitude_high
+      record_mode: both
+      pulse_amplitude: 40.0
+    - name: noise_low
+      record_mode: both
+      noise_exc: 0.4
+      noise_inh: 0.3
+    - name: noise_high
+      record_mode: both
+      noise_exc: 3.0
+      noise_inh: 2.0
+    - name: rate_high
+      record_mode: both
+      max_rate_hz: 80
+    - name: response_long
+      record_mode: both
+      response_steps: 400
+    - name: sites_16
+      record_mode: both
+      n_sites: 16
+
+experiment0:
+  accuracy_metric: pearson
+  shuffle_training_pairing: true
+  chance_abs_max: 0.05
+  real_minus_shuffled_min: 0.02
+
+figures:
+  dpi: 140
+  sweep_filename: preservation-sweep-pulse-recovery.png
+  compare_filename: preservation-dish-vs-reservoir.png
+  trivial_filename: preservation-trivial-stimulus.png

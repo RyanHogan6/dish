@@ -137,6 +137,12 @@ def main() -> None:
         default=None,
         help="Optional extra directory for the three PNG figures",
     )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Optional debug limit on training photos. Held-out test stays complete.",
+    )
     args = parser.parse_args()
     config = load_config(args.config)
     _guard_no_standins(config)
@@ -153,8 +159,9 @@ def main() -> None:
     train_cache = cache_dir / f"train_{encoder_cfg['cache_filename']}"
     test_cache = cache_dir / f"test_{encoder_cfg['cache_filename']}"
 
+    use_full_cache = train_cache.exists() and test_cache.exists()
     encoder = None
-    if not (train_cache.exists() and test_cache.exists()):
+    if not use_full_cache:
         encoder = build_encoder(config)
         encoder_name = encoder.name
         encoder_model_id = encoder.model_id
@@ -171,13 +178,21 @@ def main() -> None:
             raise RuntimeError("encoder should already be cached")
 
     encoder_for_cache = encoder if encoder is not None else _Cached(encoder_name, encoder_model_id)
-    train_features = cache_encoder_features(
-        train_cache,
-        encoder_for_cache,
-        [record.path for record in train_images],
-        expected_n=len(train_images),
-        expected_dim=int(encoder_cfg["feature_dim"]),
-    )
+    if args.limit is not None and not train_cache.exists():
+        limited_train = train_images[: args.limit]
+        train_features = encoder_for_cache.encode_paths(
+            [record.path for record in limited_train]
+        )
+    else:
+        train_features = cache_encoder_features(
+            train_cache,
+            encoder_for_cache,
+            [record.path for record in train_images],
+            expected_n=len(train_images),
+            expected_dim=int(encoder_cfg["feature_dim"]),
+        )
+        if args.limit is not None:
+            train_features = train_features[: args.limit]
     test_features = cache_encoder_features(
         test_cache,
         encoder_for_cache,
@@ -186,11 +201,21 @@ def main() -> None:
         expected_dim=int(encoder_cfg["feature_dim"]),
     )
 
+    if args.limit is not None and train_features.shape[0] < int(config["image_features"]["pca_dim"]):
+        raise ValueError(
+            f"--limit ({args.limit}) must be >= image_features.pca_dim "
+            f"({config['image_features']['pca_dim']})"
+        )
+
     train_x, test_x, image_transform = build_image_inputs(
         config, train_features, test_features
     )
     train_avg, train_y64, eeg_transform = fit_eeg_transform(paired.train.eeg, config)
     test_avg, test_y64 = transform_eeg_split(paired.test.eeg, eeg_transform)
+    if args.limit is not None:
+        train_avg = train_avg[: args.limit]
+        train_y64 = train_y64[: args.limit]
+        train_images = train_images[: args.limit]
 
     table = {
         "image_id": [r.image_id for r in train_images + test_images],

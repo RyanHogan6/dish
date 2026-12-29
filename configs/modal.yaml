@@ -1,0 +1,15 @@
+# Modal remote run. Tokens stay in the Modal CLI / environment, never in git.
+# This project uses its own app named "dish". Do not reuse another deployed app id.
+
+app_name: dish
+app_id: ""
+gpu: A10
+volume_name: dish-data
+volume_version: 2
+python_version: "3.11"
+timeout_s: 14400
+cpu: 4.0
+memory_mb: 16384
+encoder_batch_size: 64
+remote_root: /root/dish
+volume_mount: /vol

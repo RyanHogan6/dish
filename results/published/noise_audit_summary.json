@@ -1,0 +1,171 @@
+{
+  "noise_audit": {
+    "zero_two_seven_three_run": "input_fix step 3 built one dish for all training photos and a new dish for the 200 test photos. Within each run, noise advanced across photos and batches. The test run restarted the same seed, so test photo i replayed the noise stream of training photo i. Photos inside one run did not share identical noise.",
+    "older_20_repeat_test": "The noise-wiring 20-repeat test reused one dish object, so those repeats were independent.",
+    "affected_by_identical_repeats": [
+      "adapter Stage 1 held-out 20-repeat recordings",
+      "adapter Stage 1 repair scores and ceilings"
+    ],
+    "not_identical_across_photos": [
+      "input_fix 0.273 test",
+      "distill untaught dish scores",
+      "noise-wiring 20-repeat test"
+    ]
+  },
+  "rerun_0273": [
+    {
+      "wiring_seed": 0,
+      "noise_seed": 11,
+      "test_dino_r": 0.2785238496086448,
+      "firing_rate": 2.0223069190979004,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 22,
+      "test_dino_r": 0.2796889345386092,
+      "firing_rate": 2.021531105041504,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 0,
+      "noise_seed": 33,
+      "test_dino_r": 0.2753481105862966,
+      "firing_rate": 2.0219032764434814,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 11,
+      "test_dino_r": 0.27545424888672104,
+      "firing_rate": 1.9188432693481445,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 22,
+      "test_dino_r": 0.28195424301678423,
+      "firing_rate": 1.9167827367782593,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 1,
+      "noise_seed": 33,
+      "test_dino_r": 0.270198550249216,
+      "firing_rate": 1.9174283742904663,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 11,
+      "test_dino_r": 0.272501551431399,
+      "firing_rate": 1.9283181428909302,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 22,
+      "test_dino_r": 0.2639311279126402,
+      "firing_rate": 1.9289886951446533,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 2,
+      "noise_seed": 33,
+      "test_dino_r": 0.27169857027185845,
+      "firing_rate": 1.9284104108810425,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 11,
+      "test_dino_r": 0.25978407687530264,
+      "firing_rate": 1.9043989181518555,
+      "alpha": 1000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 22,
+      "test_dino_r": 0.26459667743813825,
+      "firing_rate": 1.9037033319473267,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 3,
+      "noise_seed": 33,
+      "test_dino_r": 0.27148103214245084,
+      "firing_rate": 1.9028114080429077,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 11,
+      "test_dino_r": 0.26392568371057157,
+      "firing_rate": 1.7820757627487183,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 22,
+      "test_dino_r": 0.2819323952751942,
+      "firing_rate": 1.7813758850097656,
+      "alpha": 10000.0,
+      "passed_0173": true
+    },
+    {
+      "wiring_seed": 4,
+      "noise_seed": 33,
+      "test_dino_r": 0.27613985670783336,
+      "firing_rate": 1.7832530736923218,
+      "alpha": 10000.0,
+      "passed_0173": true
+    }
+  ],
+  "rerun_mean_test_dino_r": 0.27247726057677735,
+  "rerun_min_test_dino_r": 0.25978407687530264,
+  "rerun_all_above_0173": true,
+  "standin_rescored_without_retraining": true,
+  "ceiling_formula": "sqrt(2 * r_half / (1 + r_half))",
+  "validation_pca": {
+    "spike_half_corr": 0.45375663020270146,
+    "spike_ceiling": 0.7900974053060345,
+    "spike_standin_corr": 0.3333929785874865,
+    "spike_over_ceiling": 0.421964401285878,
+    "readout_half_corr": 0.9596132040794632,
+    "readout_ceiling": 0.9896415637409207,
+    "readout_standin_corr": 0.8491845152123962,
+    "readout_over_ceiling": 0.8580728076965703,
+    "readout_pass_mark": 0.7917132509927366,
+    "readout_passed": true,
+    "repeats_are_independent": true
+  },
+  "validation_altered": {
+    "spike_half_corr": 0.5619792863824895,
+    "spike_ceiling": 0.8482766584082672,
+    "spike_standin_corr": 0.32149658320637686,
+    "spike_over_ceiling": 0.37899968131817174,
+    "readout_half_corr": 0.9853088563724641,
+    "readout_ceiling": 0.9962931654286658,
+    "readout_standin_corr": 0.8261411847409328,
+    "readout_over_ceiling": 0.8292149473749293,
+    "readout_pass_mark": 0.7970345323429326,
+    "readout_passed": true,
+    "repeats_are_independent": true
+  },
+  "standin_readout_passed": true,
+  "seconds": 1262.479970216751,
+  "gpu_cost_usd": 0.34718199180960657
+}

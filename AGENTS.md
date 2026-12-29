@@ -1,0 +1,48 @@
+# Agent notes for Dish
+
+This is a research simulation. The dish is software, not living tissue.
+
+## First-time setup
+
+If `.venv` is missing, or the user asks to install or get set up, run:
+
+```bash
+bash scripts/setup.sh
+```
+
+That creates `.venv`, installs `requirements.txt`, clones DINOv3 into
+`third_party/dinov3`, and runs the unit tests. It does **not** download
+THINGS-EEG2 or DINOv3 weights unless asked.
+
+Data download, after the user agrees:
+
+```bash
+source .venv/bin/activate
+python scripts/download_data.py --config configs/milestone1.yaml
+```
+
+DINOv3 weights must be obtained by the user from Meta after accepting the
+DINOv3 license. Place
+`dinov3_vits16_pretrain_lvd1689m-08c60483.pth` in `data/weights/`.
+
+## Rules
+
+- Use THINGS-EEG2 photos and EEG. Do not switch to MNIST, digits, or other stand-in image sets.
+- Fit PCA, scalers, and ridge readouts on training photographs only.
+- Keep photos, EEG, caches, weights, and tokens out of git.
+- Read Hugging Face and Modal tokens from the environment only.
+- Do not commit `data/`, `results/` dumps, `.venv`, or `third_party/`.
+- Prefer the published claims in `docs/CLAIMS.md` and `paper/dish-whitepaper.pdf`. Do not invent scores.
+
+## Useful commands
+
+```bash
+source .venv/bin/activate
+python -m pytest tests
+python scripts/check_setup.py
+python scripts/run_milestone1.py --config configs/milestone1.yaml
+python scripts/run_adapter_stage3.py --config configs/adapter.yaml
+```
+
+Heavy runs can go to Modal. Tokens stay in `modal setup` or the environment.
+See the README.

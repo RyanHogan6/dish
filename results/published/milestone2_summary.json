@@ -1,0 +1,18 @@
+{
+  "encoder": "dinov3",
+  "model_id": "dinov3_vits16_pretrain_lvd1689m",
+  "feature": "class_token",
+  "n_train": 16540,
+  "n_test": 200,
+  "n_neurons": 256,
+  "mean_train_spikes": 18.110252380371094,
+  "held_out_by": "concept",
+  "image_pca_fit_split": "train",
+  "dish_ridge_fit_split": "train",
+  "nodish_ridge_fit_split": "train",
+  "dish_window_mean_r": 0.009175140772202758,
+  "nodish_window_mean_r": 0.3596279824535441,
+  "shuffled_window_mean_r": -0.01166595229831188,
+  "dish_minus_nodish": -0.35045284168134133,
+  "untaught": true
+}

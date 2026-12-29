@@ -1,0 +1,117 @@
+{
+  "encoder": "dinov3",
+  "model_id": "dinov3_vits16_pretrain_lvd1689m",
+  "feature": "mid_patch_tokens",
+  "n_train": 16540,
+  "n_test": 200,
+  "held_out_by": "concept",
+  "pulse_pca_fit_split": "train",
+  "dino_pca_fit_split": "train",
+  "trivial_pulse_accuracy": 1.0,
+  "trivial_dish_accuracy": 0.84375,
+  "trivial_chance_accuracy": 0.125,
+  "trivial_dish_separates_stimuli": true,
+  "pulse_dino_recovery_r": 0.3384450282660384,
+  "reservoir_pulse_recovery_r": 0.9822159366837016,
+  "reservoir_dino_recovery_r": 0.41704342302405606,
+  "sweep": [
+    {
+      "name": "baseline_response",
+      "record_mode": "response",
+      "n_sites": 8,
+      "pulse_recovery_r": 0.048513330306517555,
+      "dino_recovery_r": 0.015106332225510645,
+      "fit_split": "train",
+      "n_features": 2560
+    },
+    {
+      "name": "record_stimulus",
+      "record_mode": "stimulus",
+      "n_sites": 8,
+      "pulse_recovery_r": 0.12285387170743867,
+      "dino_recovery_r": 0.021603034166808727,
+      "fit_split": "train",
+      "n_features": 2048
+    },
+    {
+      "name": "record_both",
+      "record_mode": "both",
+      "n_sites": 8,
+      "pulse_recovery_r": 0.14358180425126235,
+      "dino_recovery_r": 0.03965577502669987,
+      "fit_split": "train",
+      "n_features": 4608
+    },
+    {
+      "name": "pulse_amplitude_low",
+      "record_mode": "both",
+      "n_sites": 8,
+      "pulse_recovery_r": 0.09428543941488945,
+      "dino_recovery_r": 0.01837922270790613,
+      "fit_split": "train",
+      "n_features": 4608
+    },
+    {
+      "name": "pulse_amplitude_high",
+      "record_mode": "both",
+      "n_sites": 8,
+      "pulse_recovery_r": 0.1421438735230942,
+      "dino_recovery_r": 0.02094800157985229,
+      "fit_split": "train",
+      "n_features": 4608
+    },
+    {
+      "name": "noise_low",
+      "record_mode": "both",
+      "n_sites": 8,
+      "pulse_recovery_r": 0.13052281814793457,
+      "dino_recovery_r": 0.009579911181499551,
+      "fit_split": "train",
+      "n_features": 4608
+    },
+    {
+      "name": "noise_high",
+      "record_mode": "both",
+      "n_sites": 8,
+      "pulse_recovery_r": 0.1363296747092648,
+      "dino_recovery_r": 0.031759183972832714,
+      "fit_split": "train",
+      "n_features": 4608
+    },
+    {
+      "name": "rate_high",
+      "record_mode": "both",
+      "n_sites": 8,
+      "pulse_recovery_r": 0.21719131106216885,
+      "dino_recovery_r": 0.030990075936277024,
+      "fit_split": "train",
+      "n_features": 4608
+    },
+    {
+      "name": "response_long",
+      "record_mode": "both",
+      "n_sites": 8,
+      "pulse_recovery_r": 0.13178213505300423,
+      "dino_recovery_r": 0.020774051754548356,
+      "fit_split": "train",
+      "n_features": 4608
+    },
+    {
+      "name": "sites_16",
+      "record_mode": "both",
+      "n_sites": 16,
+      "pulse_recovery_r": 0.10780895851717061,
+      "dino_recovery_r": 0.0208227676891878,
+      "fit_split": "train",
+      "n_features": 4608
+    }
+  ],
+  "best_sweep_name": "rate_high",
+  "best_sweep_pulse_recovery_r": 0.21719131106216885,
+  "best_sweep_dino_recovery_r": 0.030990075936277024,
+  "dish_preserves_pulse_code": true,
+  "teaching_ran": false,
+  "teaching_reason": "A dish condition recovered the pulse code above the teaching gate, but this suite records that gate result and does not start a new teacher until the preserved code is the one being taught.",
+  "ridge_fit_split": "train",
+  "untaught": true
+}
