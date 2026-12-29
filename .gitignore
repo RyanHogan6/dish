@@ -31,6 +31,11 @@ venv/
 *.egg-info/
 .DS_Store
 .write_probe
+.cursor/
+.cursorignore
+.cursorindexingignore
+**/*.jsonl
+**/agent-transcripts/
 
 # Local notes that are not part of the public release.
 local-setup.md

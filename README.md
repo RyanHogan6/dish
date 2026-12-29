@@ -8,8 +8,14 @@ amplitudes, played into a 16×16 Izhikevich dish, and read out from the
 spikes. The cells stay frozen. The question is whether the picture is still
 there after the dish, and which part of the pipeline decides that.
 
-The whitepaper is [`paper/dish-whitepaper.pdf`](paper/dish-whitepaper.pdf).
-Every published score is listed in [`docs/CLAIMS.md`](docs/CLAIMS.md).
+The whitepaper is in [`paper/`](paper/README.md):
+[HTML](paper/dish-whitepaper.html) ·
+[PDF](paper/dish-whitepaper.pdf) ·
+[figures](paper/figures/).
+GitHub’s PDF preview often stays blank; open the HTML paper or download the
+PDF. Every published score is listed in [`docs/CLAIMS.md`](docs/CLAIMS.md).
+
+![Dish architecture from photograph through DINOv3, pulses, dish, and readout](paper/figures/architecture.png)
 
 **This is software.** There are no living cells here, and a result from
 this project is not a result about living cells.
@@ -129,7 +135,7 @@ configs/     experiment settings
 src/         dish, encoders, adapter, VAE, readout
 scripts/     setup, download, experiment runners
 tests/       pairing, leakage, dish, adapter, VAE
-paper/       whitepaper PDF, HTML, and figures
+paper/       whitepaper PDF, HTML, figures, and a GitHub-readable index
 docs/        claim-to-result map
 results/published/   compact score summaries, no photos
 ```
