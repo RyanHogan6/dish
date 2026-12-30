@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -141,6 +142,49 @@ def _run_script(script: str, config_name: str, limit: int | None) -> None:
     subprocess.run(command, check=True, cwd=REMOTE_ROOT, env=env)
 
 
+def _require_round1_data() -> None:
+    _require_remote_data()
+    vae_weights = Path(VOLUME_MOUNT) / "results" / "vae_repaired.pt"
+    if not vae_weights.is_file():
+        raise FileNotFoundError(
+            "Modal volume is missing the repaired VAE checkpoint. "
+            "Run: python scripts/run_modal.py round1_upload\n"
+            + str(vae_weights)
+        )
+
+
+def _run_round1_stage(stage: str) -> None:
+    command = [
+        sys.executable,
+        str(Path(REMOTE_ROOT) / "scripts" / "run_round1_subjects.py"),
+        "--config",
+        str(_runtime_config("round1_subjects.yaml")),
+        "--stage",
+        stage,
+    ]
+    env = os.environ.copy()
+    env["PYTHONPATH"] = REMOTE_ROOT
+    subprocess.run(command, check=True, cwd=REMOTE_ROOT, env=env)
+
+
+def _read_json_if_present(path: Path) -> dict | None:
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _volume_entry_names(remote_dir: str) -> set[str]:
+    try:
+        entries = volume.listdir(remote_dir)
+    except Exception:
+        return set()
+    names: set[str] = set()
+    for entry in entries:
+        remote_path = str(getattr(entry, "path", entry)).replace("\\", "/").rstrip("/")
+        names.add(remote_path.split("/")[-1])
+    return names
+
+
 @app.function(
     image=image,
     gpu=str(MODAL_CFG["gpu"]),
@@ -273,6 +317,56 @@ def run_milestone(milestone: int, limit: int | None = None) -> dict:
     }
 
 
+@app.function(
+    image=image,
+    gpu=str(MODAL_CFG["gpu"]),
+    volumes={VOLUME_MOUNT: volume},
+    timeout=int(MODAL_CFG.get("round1_timeout_s", MODAL_CFG["timeout_s"])),
+    cpu=float(MODAL_CFG["cpu"]),
+    memory=int(MODAL_CFG.get("round1_memory_mb", MODAL_CFG["memory_mb"])),
+)
+def run_round1() -> dict:
+    import torch
+
+    _link_volume()
+    volume.reload()
+    _require_round1_data()
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available on this Modal worker")
+
+    results_dir = Path(REMOTE_ROOT) / "results" / "round1"
+    results_dir.mkdir(parents=True, exist_ok=True)
+    print("Round 1 stage sub01: reproduce subject 1", flush=True)
+    _run_round1_stage("sub01")
+    volume.commit()
+
+    repro = _read_json_if_present(results_dir / "sub01_reproduction.json")
+    if not repro or not repro.get("passed"):
+        print("sub-01 reproduction did not pass; stopping before the ten-subject stage", flush=True)
+        return {
+            "gpu": torch.cuda.get_device_name(0),
+            "stage": "sub01",
+            "reproduction_passed": False,
+            "full_started": False,
+            "round2_started": False,
+            "gate1_written": False,
+        }
+
+    print("sub-01 reproduction passed; starting the ten-subject stage", flush=True)
+    _run_round1_stage("full")
+    volume.commit()
+    gate_path = results_dir / "GATE1.md"
+    print("Round 1 stopped after Gate 1. Round 2 was not started.", flush=True)
+    return {
+        "gpu": torch.cuda.get_device_name(0),
+        "stage": "full",
+        "reproduction_passed": True,
+        "full_started": True,
+        "round2_started": False,
+        "gate1_written": gate_path.is_file(),
+    }
+
+
 def upload_local_data() -> None:
     data = ROOT / "data"
     required = [
@@ -297,6 +391,107 @@ def upload_local_data() -> None:
         if cache.is_dir():
             batch.put_directory(str(cache), "/data/cache")
     print("upload complete")
+
+
+def upload_round1_data() -> dict:
+    data = ROOT / "data"
+    results = ROOT / "results"
+    subjects = [f"sub-{index:02d}" for index in range(1, 11)]
+    required = [
+        data / "extracted" / "training_images",
+        data / "extracted" / "test_images",
+        data / "raw" / "image_metadata.npy",
+        data / "weights" / "dinov3_vits16_pretrain_lvd1689m-08c60483.pth",
+        results / "vae_repaired.pt",
+    ]
+    for subject in subjects:
+        required.extend(
+            [
+                data / "extracted" / subject / "preprocessed_eeg_training.npy",
+                data / "extracted" / subject / "preprocessed_eeg_test.npy",
+            ]
+        )
+    missing = [str(path) for path in required if not path.exists()]
+    if missing:
+        raise FileNotFoundError(
+            "Local Round 1 data is incomplete.\n" + "\n".join(missing)
+        )
+
+    uploaded: list[str] = []
+    skipped: list[str] = []
+
+    def _need_dir(remote_dir: str, marker: str) -> bool:
+        return marker not in _volume_entry_names(remote_dir)
+
+    def _need_file(remote_dir: str, filename: str) -> bool:
+        return filename not in _volume_entry_names(remote_dir)
+
+    with volume.batch_upload(force=True) as batch:
+        if _need_dir("/data/extracted", "training_images"):
+            batch.put_directory(str(data / "extracted" / "training_images"), "/data/extracted/training_images")
+            uploaded.append("data/extracted/training_images")
+        else:
+            skipped.append("data/extracted/training_images (already on volume)")
+        if _need_dir("/data/extracted", "test_images"):
+            batch.put_directory(str(data / "extracted" / "test_images"), "/data/extracted/test_images")
+            uploaded.append("data/extracted/test_images")
+        else:
+            skipped.append("data/extracted/test_images (already on volume)")
+        if _need_file("/data/raw", "image_metadata.npy"):
+            batch.put_file(str(data / "raw" / "image_metadata.npy"), "/data/raw/image_metadata.npy")
+            uploaded.append("data/raw/image_metadata.npy")
+        else:
+            skipped.append("data/raw/image_metadata.npy (already on volume)")
+        weight_name = "dinov3_vits16_pretrain_lvd1689m-08c60483.pth"
+        if _need_file("/data/weights", weight_name):
+            batch.put_file(str(data / "weights" / weight_name), f"/data/weights/{weight_name}")
+            uploaded.append(f"data/weights/{weight_name}")
+        else:
+            skipped.append(f"data/weights/{weight_name} (already on volume)")
+        if _need_file("/results", "vae_repaired.pt"):
+            batch.put_file(str(results / "vae_repaired.pt"), "/results/vae_repaired.pt")
+            uploaded.append("results/vae_repaired.pt")
+        else:
+            skipped.append("results/vae_repaired.pt (already on volume)")
+
+        cache = data / "cache"
+        train_maps = cache / "train_dinov3_vits16_mid7_pool2x4.npy"
+        test_maps = cache / "test_dinov3_vits16_mid7_pool2x4.npy"
+        if train_maps.is_file() and _need_file("/data/cache", train_maps.name):
+            batch.put_file(str(train_maps), f"/data/cache/{train_maps.name}")
+            uploaded.append(f"data/cache/{train_maps.name}")
+        elif train_maps.is_file():
+            skipped.append(f"data/cache/{train_maps.name} (already on volume)")
+        if test_maps.is_file() and _need_file("/data/cache", test_maps.name):
+            batch.put_file(str(test_maps), f"/data/cache/{test_maps.name}")
+            uploaded.append(f"data/cache/{test_maps.name}")
+        elif test_maps.is_file():
+            skipped.append(f"data/cache/{test_maps.name} (already on volume)")
+
+        vae_cache = results / "vae_cache"
+        for cache_name in ("train_64.npy", "test_64.npy"):
+            local_cache = vae_cache / cache_name
+            if local_cache.is_file() and _need_file("/results/vae_cache", cache_name):
+                batch.put_file(str(local_cache), f"/results/vae_cache/{cache_name}")
+                uploaded.append(f"results/vae_cache/{cache_name}")
+            elif local_cache.is_file():
+                skipped.append(f"results/vae_cache/{cache_name} (already on volume)")
+
+        for subject in subjects:
+            local_subject = data / "extracted" / subject
+            remote_subject = f"/data/extracted/{subject}"
+            if _need_file(remote_subject, "preprocessed_eeg_training.npy") or _need_file(
+                remote_subject, "preprocessed_eeg_test.npy"
+            ):
+                batch.put_directory(str(local_subject), remote_subject)
+                uploaded.append(f"data/extracted/{subject}")
+            else:
+                skipped.append(f"data/extracted/{subject} (already on volume)")
+
+    report = {"uploaded": uploaded, "skipped": skipped}
+    print(json.dumps(report, indent=2))
+    print("Round 1 upload complete. Zip archives, spikes, and unused caches were left on the desktop.")
+    return report
 
 
 def download_results() -> None:
@@ -352,8 +547,30 @@ def main(
     if action == "upload":
         upload_local_data()
         return
+    if action == "round1_upload":
+        upload_round1_data()
+        return
     if action == "download":
         download_results()
+        return
+    if action == "round1":
+        upload_round1_data()
+        call = run_round1.spawn()
+        call_id = getattr(call, "object_id", None) or getattr(call, "function_call_id", "")
+        print(
+            json.dumps(
+                {
+                    "app_name": MODAL_CFG["app_name"],
+                    "function": "run_round1",
+                    "call_id": call_id,
+                    "status": "spawned",
+                    "progress": "modal app logs dish",
+                },
+                indent=2,
+            )
+        )
+        print("Round 1 is running on Modal. Follow logs with: modal app logs dish")
+        print("Round 2 will not start from this job.")
         return
     if action == "smoke":
         print(gpu_smoke.remote())

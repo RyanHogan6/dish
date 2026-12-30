@@ -72,6 +72,25 @@ def test_gate_1a_uses_raw_eeg_r_against_both_opponents():
     assert 'stage_encoders = ("dino",) if args.stage == "sub01" else ENCODERS' in source
 
 
+def test_modal_round1_reproduces_sub01_then_stops_after_gate1():
+    modal_source = (ROOT / "scripts" / "modal_app.py").read_text(encoding="utf-8")
+    wrapper = (ROOT / "scripts" / "run_modal.py").read_text(encoding="utf-8")
+    assert "def run_round1()" in modal_source
+    assert '_run_round1_stage("sub01")' in modal_source
+    assert '_run_round1_stage("full")' in modal_source
+    assert "reproduction did not pass" in modal_source
+    assert "Round 2 was not started" in modal_source
+    round1_fn = modal_source.split("def run_round1()")[1].split("def upload_local_data")[0]
+    assert "run_round2" not in round1_fn
+    assert '"round1"' in wrapper
+    assert '"round1_upload"' in wrapper
+    upload_fn = modal_source.split("def upload_round1_data()")[1].split("def download_results")[0]
+    assert "training_images.zip" not in upload_fn
+    assert "sub-01.zip" not in upload_fn
+    assert "results/round1/spikes" not in upload_fn
+    assert 'results / "round1"' not in upload_fn
+
+
 def test_discover_fails_loudly_when_a_subject_is_missing(monkeypatch):
     def fake_list(_url):
         return [

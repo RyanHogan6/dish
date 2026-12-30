@@ -14,9 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _modal_bin() -> str:
-    venv_modal = ROOT / ".venv" / "bin" / "modal"
-    if venv_modal.exists():
-        return str(venv_modal)
+    candidates = [
+        ROOT / ".venv" / "bin" / "modal",
+        ROOT / ".venv" / "Scripts" / "modal.exe",
+        ROOT / ".venv" / "Scripts" / "modal",
+    ]
+    for candidate in candidates:
+        if candidate.exists():
+            return str(candidate)
     found = shutil.which("modal")
     if found:
         return found
@@ -72,6 +77,8 @@ def main() -> None:
             "vae_repair_score",
             "dino_trim_control",
             "vae_trim_control",
+            "round1_upload",
+            "round1",
             "all",
         ],
         help="upload data, pull results, or run a milestone on Modal A10",
@@ -107,6 +114,8 @@ def main() -> None:
         "--limit",
         str(args.limit),
     ]
+    if args.action == "round1":
+        command.insert(2, "--detach")
     if args.full:
         command.append("--full")
     print(" ".join(command))
