@@ -527,6 +527,11 @@ def main() -> None:
         for record in records:
             if record["encoder"] != encoder or record["condition"] != condition:
                 continue
+            print(
+                f"score {record['setting']} {record['condition']} {record['encoder']} "
+                f"w{record['wiring_seed']} n{record['noise_seed']}",
+                flush=True,
+            )
             train_x = _flat_from_path(record["train_path"])
             test_x = _flat_from_path(record["test_path"])
             score, alpha = _score_features(
@@ -551,9 +556,11 @@ def main() -> None:
         return rows
 
     # sub-01 reproduction on the full setting.
+    print("score sub-01 DINOv3 no-dish EEG r", flush=True)
     dino_no_dish, _, _, _ = _score_no_dish(
         pulses["dino"][0], pulses["dino"][1], sub01_train_avg, sub01_test_avg, window, fit_idx, val_idx, config
     )
+    print("score sub-01 DINOv3 dish EEG r from saved spikes", flush=True)
     dino_dish_rows = dish_rows_for(full_records, "dino", "connections_on", sub01_train_avg, sub01_test_avg)
     dino_dish = float(np.mean([row["eeg_r"] for row in dino_dish_rows]))
     no_dish_ok = abs(dino_no_dish - float(config["round1"]["reproduce_no_dish"])) <= float(
