@@ -44,6 +44,63 @@ def test_site_pulse_transform_fits_training_maps_only():
     assert np.all(pulses >= 0.0) and np.all(pulses <= 1.0)
 
 
+def test_transform_spatiotemporal_preallocates_across_batches():
+    dish = build_network(CONFIG)
+    rng = np.random.default_rng(CONFIG["seed"])
+    stim = CONFIG["stimulus"]
+    dish_cfg = CONFIG["dish"]
+    rates = rng.uniform(
+        0.0,
+        1.0,
+        size=(5, int(stim["n_frames"]), int(stim["n_sites"])),
+    ).astype(np.float32)
+    binned = dish.transform_spatiotemporal(
+        rates,
+        batch_size=2,
+        stim_pad_indices=np.asarray(stim["stim_pad_indices"], dtype=np.int64),
+        warmup_steps=int(dish_cfg["warmup_steps"]),
+        frame_steps=int(dish_cfg["frame_steps"]),
+        response_steps=int(dish_cfg["response_steps"]),
+        n_bins=int(dish_cfg["n_bins"]),
+        record_mode="both",
+        device="cpu",
+    )
+    n_neurons = int(dish_cfg["grid_rows"] * dish_cfg["grid_cols"])
+    n_bins_out = int(stim["n_frames"]) + int(dish_cfg["n_bins"])
+    assert binned.shape == (5, n_bins_out, n_neurons)
+
+
+def test_cuda_spatiotemporal_matches_cpu_when_available():
+    torch = __import__("torch")
+    if not torch.cuda.is_available():
+        return
+    stim = CONFIG["stimulus"]
+    dish_cfg = dict(CONFIG["dish"])
+    dish_cfg["membrane_noise"] = True
+    config = dict(CONFIG)
+    config["dish"] = dish_cfg
+    config["noise_seed"] = 11
+    rng = np.random.default_rng(CONFIG["seed"])
+    rates = rng.uniform(
+        0.0,
+        1.0,
+        size=(3, int(stim["n_frames"]), int(stim["n_sites"])),
+    ).astype(np.float32)
+    kwargs = dict(
+        stim_pad_indices=np.asarray(stim["stim_pad_indices"], dtype=np.int64),
+        warmup_steps=int(dish_cfg["warmup_steps"]),
+        frame_steps=int(dish_cfg["frame_steps"]),
+        response_steps=int(dish_cfg["response_steps"]),
+        n_bins=int(dish_cfg["n_bins"]),
+        record_mode="both",
+    )
+    cpu_dish = build_network(config)
+    gpu_dish = build_network(config)
+    cpu = cpu_dish.run_spatiotemporal(rates, device="cpu", **kwargs)
+    gpu = gpu_dish.run_spatiotemporal(rates, device="cuda", **kwargs)
+    np.testing.assert_allclose(cpu, gpu, rtol=0.0, atol=0.0)
+
+
 def test_spatiotemporal_dish_returns_time_binned_spikes():
     dish = build_network(CONFIG)
     rng = np.random.default_rng(CONFIG["seed"])
