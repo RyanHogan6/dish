@@ -81,6 +81,7 @@ def main() -> None:
             "round1",
             "phase0_parity",
             "round2",
+            "round3a",
             "round3_memory",
             "all",
         ],
@@ -117,7 +118,7 @@ def main() -> None:
         "--limit",
         str(args.limit),
     ]
-    if args.action in {"round1", "phase0_parity", "round2", "round3_memory"}:
+    if args.action in {"round1", "phase0_parity", "round2", "round3a", "round3_memory"}:
         command.insert(2, "--detach")
     if args.full:
         command.append("--full")

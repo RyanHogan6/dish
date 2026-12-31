@@ -631,6 +631,45 @@ def _require_round3_memory_data() -> dict[str, bool]:
     }
 
 
+def _require_round3a_data() -> dict[str, bool]:
+    _require_remote_data()
+    vol = Path(VOLUME_MOUNT)
+    extracted = vol / "data" / "extracted"
+    cache_dir = vol / "data" / "cache"
+    weights = vol / "data" / "weights"
+    needed: list[Path] = []
+    for index in range(1, 11):
+        subject = f"sub-{index:02d}"
+        needed.append(extracted / subject / "preprocessed_eeg_training.npy")
+        needed.append(extracted / subject / "preprocessed_eeg_test.npy")
+
+    vits_tr = cache_dir / "train_dinov3_vits16_mid7_pool2x4.npy"
+    vits_te = cache_dir / "test_dinov3_vits16_mid7_pool2x4.npy"
+    vits_cached = vits_tr.is_file() and vits_te.is_file()
+
+    conv_tr = cache_dir / "train_dinov3_convnext_tiny_stage2_pool2x4.npy"
+    conv_te = cache_dir / "test_dinov3_convnext_tiny_stage2_pool2x4.npy"
+    conv_cached = conv_tr.is_file() and conv_te.is_file()
+    conv_weights = weights / "dinov3_convnext_tiny_pretrain_lvd1689m-21b726bb.pth"
+    if not conv_cached:
+        needed.append(conv_weights)
+
+    missing = [str(path) for path in needed if not path.exists()]
+    if missing:
+        raise FileNotFoundError(
+            "Modal volume is missing required Round 3a files:\n" + "\n".join(missing)
+        )
+
+    r1_spikes = vol / "results" / "round1" / "spikes"
+    r1_summary = vol / "results" / "round1" / "round1_subjects.json"
+    return {
+        "vits_maps_cached": vits_cached,
+        "convnext_maps_cached": conv_cached,
+        "round1_spikes_dir_present": r1_spikes.is_dir(),
+        "round1_summary_present": r1_summary.is_file(),
+    }
+
+
 def verify_phase0_parity(
     *,
     spike_dir: Path,
@@ -1132,6 +1171,63 @@ def run_round2() -> dict:
     image=image,
     gpu=str(MODAL_CFG["gpu"]),
     volumes={VOLUME_MOUNT: volume},
+    timeout=int(MODAL_CFG.get("round3a_timeout_s", 28800)),
+    cpu=float(MODAL_CFG["cpu"]),
+    memory=int(MODAL_CFG.get("round3a_memory_mb", 32768)),
+)
+def run_round3a() -> dict:
+    import torch
+
+    from scripts.run_round3a import run_round3a as run_round3a_script
+
+    volume.reload()
+    _link_volume()
+    _configure_model_cache()
+    cache_status = _require_round3a_data()
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available on this Modal worker")
+
+    print(
+        f"Round 3a carry-through starting on {torch.cuda.get_device_name(0)} "
+        f"(vits_cached={cache_status['vits_maps_cached']}, "
+        f"convnext_cached={cache_status['convnext_maps_cached']}, "
+        f"r1_spikes={cache_status['round1_spikes_dir_present']}, "
+        f"r1_summary={cache_status['round1_summary_present']})",
+        flush=True,
+    )
+    runtime_cfg = _runtime_config("round3a_carry.yaml")
+    prev_cwd = os.getcwd()
+    try:
+        os.chdir(REMOTE_ROOT)
+        summary = run_round3a_script(
+            config_path=runtime_cfg,
+            device="cuda",
+            on_checkpoint=volume.commit,
+        )
+    finally:
+        os.chdir(prev_cwd)
+
+    volume.commit()
+    sanity = summary.get("sanity_check") or {}
+    gate_path = Path(REMOTE_ROOT) / "results" / "round3" / "GATE3A.md"
+    carry_path = Path(REMOTE_ROOT) / "results" / "round3" / "round3a_carry.json"
+    print("Round 3a carry-through completed.", flush=True)
+    return {
+        "gpu": torch.cuda.get_device_name(0),
+        "status": summary.get("status", "completed"),
+        "sanity_check_passed": bool(sanity.get("passed", False)),
+        "sub01_k64_on_r": sanity.get("mean_eeg_r"),
+        "completed_units": summary.get("completed_units", 0),
+        "total_units": summary.get("total_units", 0),
+        "gate3a_written": gate_path.is_file(),
+        "carry_json_written": carry_path.is_file(),
+    }
+
+
+@app.function(
+    image=image,
+    gpu=str(MODAL_CFG["gpu"]),
+    volumes={VOLUME_MOUNT: volume},
     timeout=int(MODAL_CFG.get("round3_memory_timeout_s", MODAL_CFG["timeout_s"])),
     cpu=float(MODAL_CFG["cpu"]),
     memory=int(MODAL_CFG.get("round3_memory_memory_mb", MODAL_CFG["memory_mb"])),
@@ -1256,6 +1352,16 @@ def main(
             notes=[
                 f"Round 2 encoder/width selection is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
                 "Round 3a will not start from this job.",
+            ],
+        )
+        return
+    if action == "round3a":
+        _spawn_detached(
+            run_round3a,
+            "run_round3a",
+            notes=[
+                f"Round 3a carry-through is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
+                "Writes results/round3/round3a_carry.json and results/round3/GATE3A.md.",
             ],
         )
         return
