@@ -98,9 +98,16 @@ def _scale_pulses(train_x, other_x):
 def _encode(model, images, device):
     model.eval()
     chunks = []
-    loader = DataLoader(PhotoDataset(images), batch_size=BATCH, shuffle=False)
+    use_cuda = device.type == "cuda"
+    batch_size = 512 if use_cuda else BATCH
+    loader = DataLoader(
+        PhotoDataset(images),
+        batch_size=batch_size,
+        shuffle=False,
+        pin_memory=use_cuda,
+    )
     for batch in loader:
-        mu, _ = model.encode(batch.to(device))
+        mu, _ = model.encode(batch.to(device, non_blocking=use_cuda))
         chunks.append(mu.cpu().numpy())
     return np.concatenate(chunks, axis=0).astype(np.float32)
 

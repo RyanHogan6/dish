@@ -191,10 +191,18 @@ class SimulatedDish:
         return counts
 
     def transform(self, pad_rates: np.ndarray, batch_size: int) -> np.ndarray:
-        chunks = []
-        for start in range(0, pad_rates.shape[0], batch_size):
-            chunks.append(self.run(pad_rates[start : start + batch_size]))
-        return np.concatenate(chunks, axis=0)
+        n = int(pad_rates.shape[0])
+        if n == 0:
+            return np.zeros((0, self.config.n_neurons), dtype=F32)
+        first = self.run(pad_rates[:batch_size])
+        out = np.empty((n, first.shape[1]), dtype=first.dtype)
+        out[: first.shape[0]] = first
+        start = int(first.shape[0])
+        while start < n:
+            chunk = self.run(pad_rates[start : start + batch_size])
+            out[start : start + chunk.shape[0]] = chunk
+            start += int(chunk.shape[0])
+        return out
 
     def run_spatiotemporal(
         self,
@@ -206,13 +214,34 @@ class SimulatedDish:
         n_bins: int,
         record_mode: str = "response",
         return_pulses: bool = False,
+        device: str = "cpu",
     ):
         """Drive a few pads with a timed pulse sequence and return binned spikes.
 
         site_rates: (batch, n_frames, n_sites) in [0, 1]
         record_mode: response, stimulus, or both
         returns: (batch, n_bins_out, n_neurons)
+        device: cpu, cuda, or auto
         """
+        requested = str(device)
+        if requested == "auto":
+            from src.dish_cuda import cuda_available
+
+            requested = "cuda" if cuda_available() else "cpu"
+        if requested == "cuda":
+            from src.dish_cuda import run_spatiotemporal_cuda
+
+            return run_spatiotemporal_cuda(
+                self,
+                site_rates,
+                stim_pad_indices,
+                warmup_steps,
+                frame_steps,
+                response_steps,
+                n_bins,
+                record_mode=record_mode,
+                return_pulses=return_pulses,
+            )
         cfg = self.config
         stim = np.clip(np.asarray(site_rates, dtype=F32), 0.0, 1.0)
         if stim.ndim != 3:
@@ -276,10 +305,8 @@ class SimulatedDish:
                 if cfg.pulse_mode == "amplitude":
                     step_in_frame = (k - stim_start) % frame_steps
                     pulses = np.zeros((batch, n_sites), dtype=F32)
-                    for site in range(n_sites):
-                        fire_at = (site * int(cfg.stagger_steps)) % frame_steps
-                        if step_in_frame == fire_at:
-                            pulses[:, site] = stim[:, frame, site]
+                    fire_at = (np.arange(n_sites) * int(cfg.stagger_steps)) % frame_steps
+                    pulses[:, fire_at == step_in_frame] = stim[:, frame, fire_at == step_in_frame]
                 elif cfg.pulse_mode == "even":
                     if frame != last_frame:
                         expected = stim[:, frame, :] * F32(
@@ -336,10 +363,35 @@ class SimulatedDish:
         n_bins: int,
         record_mode: str = "response",
         return_pulses: bool = False,
+        device: str = "cpu",
     ):
-        chunks = []
-        pulse_chunks = []
-        for start in range(0, site_rates.shape[0], batch_size):
+        n = int(site_rates.shape[0])
+        if n == 0:
+            raise ValueError("site_rates must contain at least one image")
+        first = self.run_spatiotemporal(
+            site_rates[:batch_size],
+            stim_pad_indices,
+            warmup_steps,
+            frame_steps,
+            response_steps,
+            n_bins,
+            record_mode=record_mode,
+            return_pulses=return_pulses,
+            device=device,
+        )
+        if return_pulses:
+            first_binned, first_delivered = first
+        else:
+            first_binned = first
+            first_delivered = None
+        spikes = np.empty((n,) + first_binned.shape[1:], dtype=first_binned.dtype)
+        spikes[: first_binned.shape[0]] = first_binned
+        delivered = None
+        if return_pulses:
+            delivered = np.empty((n,) + first_delivered.shape[1:], dtype=first_delivered.dtype)
+            delivered[: first_delivered.shape[0]] = first_delivered
+        start = int(first_binned.shape[0])
+        while start < n:
             result = self.run_spatiotemporal(
                 site_rates[start : start + batch_size],
                 stim_pad_indices,
@@ -349,16 +401,17 @@ class SimulatedDish:
                 n_bins,
                 record_mode=record_mode,
                 return_pulses=return_pulses,
+                device=device,
             )
             if return_pulses:
-                binned, delivered = result
-                chunks.append(binned)
-                pulse_chunks.append(delivered)
+                binned, pulse_chunk = result
+                delivered[start : start + binned.shape[0]] = pulse_chunk
             else:
-                chunks.append(result)
-        spikes = np.concatenate(chunks, axis=0)
+                binned = result
+            spikes[start : start + binned.shape[0]] = binned
+            start += int(binned.shape[0])
         if return_pulses:
-            return spikes, np.concatenate(pulse_chunks, axis=0)
+            return spikes, delivered
         return spikes
 
 

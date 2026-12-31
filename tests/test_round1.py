@@ -67,6 +67,9 @@ def test_gate_1a_uses_raw_eeg_r_against_both_opponents():
     assert "paired full-setting dish runs" not in source
     assert 'average_scores["full"]["dino"]["no_dish_eeg_r"]' in source
     assert 'average_scores["full"]["dino"]["dish_eeg_r"]' not in source.split("wins_1a, details_1a")[1].split("wins_1b")[0]
+    assert '"train_x": _flat(train_binned)' not in source
+    assert "_flat_from_path(record[\"train_path\"])" in source
+    assert 'stage_encoders = ("dino",) if args.stage == "sub01" else ENCODERS' in source
 
 
 def test_discover_fails_loudly_when_a_subject_is_missing(monkeypatch):
