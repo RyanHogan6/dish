@@ -79,6 +79,9 @@ def main() -> None:
             "vae_trim_control",
             "round1_upload",
             "round1",
+            "phase0_parity",
+            "round2",
+            "round3_memory",
             "all",
         ],
         help="upload data, pull results, or run a milestone on Modal A10",
@@ -114,7 +117,7 @@ def main() -> None:
         "--limit",
         str(args.limit),
     ]
-    if args.action == "round1":
+    if args.action in {"round1", "phase0_parity", "round2", "round3_memory"}:
         command.insert(2, "--detach")
     if args.full:
         command.append("--full")
