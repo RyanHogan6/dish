@@ -17,7 +17,7 @@ def cuda_available() -> bool:
     return bool(torch.cuda.is_available())
 
 
-def run_spatiotemporal_cuda(
+def _run_spatiotemporal_torch(
     dish,
     site_rates: np.ndarray,
     stim_pad_indices: np.ndarray,
@@ -27,9 +27,8 @@ def run_spatiotemporal_cuda(
     n_bins: int,
     record_mode: str = "response",
     return_pulses: bool = False,
+    torch_device: torch.device | str = "cuda",
 ):
-    if not cuda_available():
-        raise RuntimeError("CUDA is not available")
     cfg = dish.config
     stim = np.clip(np.asarray(site_rates, dtype=F32), 0.0, 1.0)
     if stim.ndim != 3:
@@ -43,11 +42,12 @@ def run_spatiotemporal_cuda(
         raise ValueError(f"Unknown record_mode {record_mode}")
     if record_mode != "stimulus" and response_steps % n_bins != 0:
         raise ValueError("response_steps must be divisible by n_bins")
+    if int(cfg.response_delay_steps) < 0:
+        raise ValueError("response_delay_steps must be non-negative")
 
-    device = torch.device("cuda")
+    device = torch.device(torch_device)
     batch, n_frames, n_sites = stim.shape
     n = cfg.n_neurons
-    stim_t = torch.as_tensor(stim, device=device, dtype=torch.float32)
     v = torch.full((batch, n), -65.0, device=device, dtype=torch.float32)
     b = torch.as_tensor(np.asarray(dish.b, dtype=F32), device=device)
     a = torch.as_tensor(np.asarray(dish.a, dtype=F32), device=device)
@@ -147,3 +147,30 @@ def run_spatiotemporal_cuda(
     if return_pulses:
         return binned_np, delivered
     return binned_np
+
+
+def run_spatiotemporal_cuda(
+    dish,
+    site_rates: np.ndarray,
+    stim_pad_indices: np.ndarray,
+    warmup_steps: int,
+    frame_steps: int,
+    response_steps: int,
+    n_bins: int,
+    record_mode: str = "response",
+    return_pulses: bool = False,
+):
+    if not cuda_available():
+        raise RuntimeError("CUDA is not available")
+    return _run_spatiotemporal_torch(
+        dish,
+        site_rates,
+        stim_pad_indices,
+        warmup_steps,
+        frame_steps,
+        response_steps,
+        n_bins,
+        record_mode=record_mode,
+        return_pulses=return_pulses,
+        torch_device=torch.device("cuda"),
+    )

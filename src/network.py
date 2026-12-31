@@ -255,6 +255,8 @@ class SimulatedDish:
             raise ValueError(f"Unknown record_mode {record_mode}")
         if record_mode != "stimulus" and response_steps % n_bins != 0:
             raise ValueError("response_steps must be divisible by n_bins")
+        if int(cfg.response_delay_steps) < 0:
+            raise ValueError("response_delay_steps must be non-negative")
 
         batch, n_frames, n_sites = stim.shape
         n = cfg.n_neurons
