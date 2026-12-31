@@ -564,6 +564,7 @@ def _make_checkpoint_committer(prefix: str) -> Callable[[dict[str, Any] | None],
         if isinstance(info, dict):
             parts = []
             for key in (
+                "key",
                 "stage",
                 "encoder",
                 "k",
@@ -1202,7 +1203,7 @@ def run_round3a() -> dict:
         summary = run_round3a_script(
             config_path=runtime_cfg,
             device="cuda",
-            on_checkpoint=volume.commit,
+            on_checkpoint=_make_checkpoint_committer("round3a"),
         )
     finally:
         os.chdir(prev_cwd)

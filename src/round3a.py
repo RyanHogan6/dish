@@ -72,10 +72,25 @@ RECURRENCE_MODES: tuple[tuple[bool, str], ...] = (
 )
 
 
-def _adapt_checkpoint_callback(
+def _is_arg_count_type_error(exc: TypeError) -> bool:
+    msg = str(exc)
+    return (
+        "positional argument" in msg
+        or "takes 0" in msg
+        or "takes 1" in msg
+        or "unexpected keyword argument" in msg
+    )
+
+
+def _wrap_on_checkpoint(
     callback: Callable[..., Any] | None,
 ) -> CheckpointCallback | None:
-    """Adapt 0-arg (e.g. volume.commit), 1-arg, or 2-arg CheckpointStore callbacks."""
+    """Adapt 0-arg (e.g. volume.commit), 1-arg (_make_checkpoint_committer), or 2-arg callbacks.
+
+    Also handles bound wrapper objects (such as Modal's synchronicity-wrapped
+    Volume.commit) whose inspect.signature() still exposes an unbound ``(self)``
+    parameter while the callable itself accepts zero arguments.
+    """
     if callback is None:
         return None
     try:
@@ -97,22 +112,47 @@ def _adapt_checkpoint_callback(
         arity = -2
 
     def _wrapped(key: str, path: Path) -> None:
+        info = {"key": key, "checkpoint_path": str(path)}
         if arity == 0:
             callback()
-        elif arity == 1:
-            callback({"key": key, "checkpoint_path": str(path)})
-        elif arity >= 2 or arity == -1:
-            callback(key, path)
-        else:
+            return
+        if arity == 1:
+            try:
+                callback(info)
+            except TypeError as exc:
+                if not _is_arg_count_type_error(exc):
+                    raise
+                callback()
+            return
+        if arity >= 2 or arity == -1:
             try:
                 callback(key, path)
-            except TypeError:
+            except TypeError as exc:
+                if not _is_arg_count_type_error(exc):
+                    raise
                 try:
-                    callback({"key": key, "checkpoint_path": str(path)})
-                except TypeError:
+                    callback(info)
+                except TypeError as exc2:
+                    if not _is_arg_count_type_error(exc2):
+                        raise
                     callback()
+            return
+        try:
+            callback(key, path)
+        except TypeError as exc:
+            if not _is_arg_count_type_error(exc):
+                raise
+            try:
+                callback(info)
+            except TypeError as exc2:
+                if not _is_arg_count_type_error(exc2):
+                    raise
+                callback()
 
     return _wrapped
+
+
+_adapt_checkpoint_callback = _wrap_on_checkpoint
 
 
 def _atomic_save_npy(path: Path, array: np.ndarray) -> None:
@@ -1373,7 +1413,7 @@ def run_round3a_experiment(
 
     n_seed_pairs = len(wiring_seeds) * len(noise_seeds)
     total_units = len(planned_keys) * (1 + 2 * n_seed_pairs)
-    adapted_cb = _adapt_checkpoint_callback(on_checkpoint)
+    adapted_cb = _wrap_on_checkpoint(on_checkpoint)
 
     checkpoint_store = CheckpointStore(
         ckpt_dir,

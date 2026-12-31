@@ -21,6 +21,7 @@ from src.config import load_config
 from src.round3a import (
     PADS_K64,
     PADS_K128,
+    _wrap_on_checkpoint,
     build_finalist_pulses,
     build_paired_comparison,
     calibrate_matched_score_noise,
@@ -670,7 +671,7 @@ def test_modal_run_round3a_wiring_cli_detached_and_on_checkpoint_hook(
     status = modal_app._require_round3a_data()
     assert status["convnext_maps_cached"] is True
 
-    # 4. run_round3a.local() wires reload, CUDA runtime config, on_checkpoint=volume.commit, and final commit.
+    # 4. run_round3a.local() wires reload, CUDA runtime config, _make_checkpoint_committer("round3a"), and final commit.
     remote = tmp_path / "remote"
     (remote / "configs").mkdir(parents=True)
     (remote / "configs" / "round3a_carry.yaml").write_text(
@@ -701,9 +702,11 @@ def test_modal_run_round3a_wiring_cli_detached_and_on_checkpoint_hook(
         assert loaded["encoder"]["device"] == "cuda"
         assert loaded["paths"]["project_root"] == str(remote)
         assert device == "cuda"
-        assert on_checkpoint == fake_vol.commit
-        on_checkpoint()
-        on_checkpoint()
+        assert on_checkpoint is not None
+        wrapped = _wrap_on_checkpoint(on_checkpoint)
+        assert wrapped is not None
+        wrapped("no_dish_dinov3_vits16_k64", Path("/tmp/no_dish.json"))
+        wrapped("dish_dinov3_vits16_k64_connections_on_w0_n11", Path("/tmp/w0.json"))
         out_dir = Path(remote) / "results" / "round3"
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "GATE3A.md").write_text("# Gate 3a\n", encoding="utf-8")
@@ -723,3 +726,67 @@ def test_modal_run_round3a_wiring_cli_detached_and_on_checkpoint_hook(
     assert res["sub01_k64_on_r"] == pytest.approx(0.3251)
     assert res["gate3a_written"] is True
     assert res["carry_json_written"] is True
+
+
+def test_wrap_on_checkpoint_supports_committer_zero_arg_and_modal_self_signature(
+    monkeypatch, capsys
+):
+    import inspect
+
+    # 1. Modal _make_checkpoint_committer("round3a") (1-arg optional dict) commits cleanly.
+    commits: list[str] = []
+
+    class FakeVolume:
+        def commit(self):
+            commits.append("volume_commit")
+
+    monkeypatch.setattr(modal_app, "volume", FakeVolume())
+    committer = modal_app._make_checkpoint_committer("round3a")
+    wrapped_committer = _wrap_on_checkpoint(committer)
+    assert wrapped_committer is not None
+    wrapped_committer("no_dish_dinov3_vits16_k64", Path("/tmp/ckpt.json"))
+    out = capsys.readouterr().out
+    assert commits == ["volume_commit"]
+    assert "round3a" in out
+    assert "no_dish_dinov3_vits16_k64" in out
+
+    # 2. Strict 0-arg def commit(): ... succeeds without TypeError.
+    zero_calls: list[str] = []
+
+    def commit():
+        zero_calls.append("zero_arg_commit")
+
+    wrapped_zero = _wrap_on_checkpoint(commit)
+    assert wrapped_zero is not None
+    wrapped_zero("no_dish_dinov3_vits16_k64", Path("/tmp/ckpt.json"))
+    assert zero_calls == ["zero_arg_commit"]
+
+    # 3. Bound synchronicity-style wrapper whose inspect.signature() reports (self)
+    #    but whose underlying method takes 0 user arguments (reproduces Modal Volume.commit).
+    sync_calls: list[str] = []
+
+    class SynchronicityLikeCommit:
+        __signature__ = inspect.Signature(
+            [inspect.Parameter("self", inspect.Parameter.POSITIONAL_OR_KEYWORD)]
+        )
+
+        def __call__(self):
+            sync_calls.append("synchronicity_commit")
+
+    fake_sync_commit = SynchronicityLikeCommit()
+    assert str(inspect.signature(fake_sync_commit)) == "(self)"
+    wrapped_sync = _wrap_on_checkpoint(fake_sync_commit)
+    assert wrapped_sync is not None
+    wrapped_sync("no_dish_dinov3_vits16_k64", Path("/tmp/ckpt.json"))
+    assert sync_calls == ["synchronicity_commit"]
+
+    # 4. 2-arg CheckpointStore callback receives (key, path).
+    two_arg_calls: list[tuple[str, Path]] = []
+
+    def two_arg(key: str, path: Path) -> None:
+        two_arg_calls.append((key, path))
+
+    wrapped_two = _wrap_on_checkpoint(two_arg)
+    assert wrapped_two is not None
+    wrapped_two("block_k", Path("/tmp/block_k.json"))
+    assert two_arg_calls == [("block_k", Path("/tmp/block_k.json"))]
