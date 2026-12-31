@@ -110,7 +110,13 @@ python scripts/run_modal.py upload
 python scripts/run_modal.py smoke --full
 python scripts/run_modal.py adapter_stage3 --full
 python scripts/run_modal.py download
+python scripts/run_modal.py round1_upload
+python scripts/run_modal.py round1
 ```
+
+`round1` reproduces sub-01 first, then runs the ten-subject stage only if
+that check passes, writes Gate 1, and stops. It does not start Round 2.
+Progress: `modal app logs dish`.
 
 `configs/modal.yaml` holds the app name, GPU, and volume. Modal tokens stay
 in `modal setup` or `MODAL_TOKEN_ID` / `MODAL_TOKEN_SECRET`. Do not commit

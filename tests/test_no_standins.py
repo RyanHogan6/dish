@@ -159,3 +159,6 @@ def test_modal_config_uses_a10_and_keeps_tokens_out():
     assert "load_digits" not in lowered
     wrapper = (ROOT / "scripts" / "run_modal.py").read_text(encoding="utf-8")
     assert "MODAL_TOKEN_SECRET" in wrapper
+    assert "round1_timeout_s" in path.read_text(encoding="utf-8")
+    assert "def run_round1()" in source
+    assert "round1" in wrapper

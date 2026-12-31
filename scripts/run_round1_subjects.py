@@ -62,6 +62,10 @@ def _dish_cfg(base, wiring: int, noise_seed: int, recurrent: bool):
     return cfg
 
 
+def _dish_device() -> str:
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
 def _simulate_binned(cfg, pulses):
     dish = build_network(cfg)
     binned = dish.transform_spatiotemporal(
@@ -73,12 +77,16 @@ def _simulate_binned(cfg, pulses):
         response_steps=int(cfg["dish"]["response_steps"]),
         n_bins=int(cfg["dish"]["n_bins"]),
         record_mode="both",
+        device=_dish_device(),
     )
     return binned.astype(np.float16)
 
 
-def _flat(binned: np.ndarray) -> np.ndarray:
-    return binned.reshape(binned.shape[0], -1).astype(np.float32)
+def _flat_from_path(path: str | Path) -> np.ndarray:
+    binned = np.load(path)
+    flat = binned.reshape(binned.shape[0], -1).astype(np.float32)
+    del binned
+    return flat
 
 
 def _window(config, times_s):
@@ -90,68 +98,88 @@ def _window(config, times_s):
     )
 
 
-def _load_or_build_pulses(config, train_images, test_images, results_dir: Path):
-    cache = results_dir / "vae_cache"
-    cache.mkdir(parents=True, exist_ok=True)
-    train_cache = cache / "train_64.npy"
-    test_cache = cache / "test_64.npy"
-    if train_cache.exists():
-        train_images_64 = np.load(train_cache)
-    else:
-        print("cache 64x64 training photos", flush=True)
-        train_images_64 = _load_resized([record.path for record in train_images])
-        np.save(train_cache, train_images_64)
-    if test_cache.exists():
-        test_images_64 = np.load(test_cache)
-    else:
-        print("cache 64x64 test photos", flush=True)
-        test_images_64 = _load_resized([record.path for record in test_images])
-        np.save(test_cache, test_images_64)
+def _load_or_build_pulses(config, train_images, test_images, results_dir: Path, encoders=ENCODERS):
+    wanted = tuple(encoders)
+    pulses = {}
+    train_images_64 = None
+    test_images_64 = None
+    if "vae" in wanted or "pixel_pca" in wanted:
+        cache = results_dir / "vae_cache"
+        cache.mkdir(parents=True, exist_ok=True)
+        train_cache = cache / "train_64.npy"
+        test_cache = cache / "test_64.npy"
+        if train_cache.exists():
+            print("load cached 64x64 training photos", flush=True)
+            train_images_64 = np.load(train_cache)
+        else:
+            print("cache 64x64 training photos", flush=True)
+            train_images_64 = _load_resized([record.path for record in train_images])
+            np.save(train_cache, train_images_64)
+        if test_cache.exists():
+            print("load cached 64x64 test photos", flush=True)
+            test_images_64 = np.load(test_cache)
+        else:
+            print("cache 64x64 test photos", flush=True)
+            test_images_64 = _load_resized([record.path for record in test_images])
+            np.save(test_cache, test_images_64)
 
-    weights = results_dir / "vae_repaired.pt"
-    if not weights.is_file():
-        raise FileNotFoundError(f"Missing repaired VAE weights at {weights}")
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = ConvVAE(64).to(device)
-    model.load_state_dict(torch.load(weights, map_location=device))
-    train_vae = _encode(model, train_images_64, device)
-    test_vae = _encode(model, test_images_64, device)
+    if "vae" in wanted:
+        weights = results_dir / "vae_repaired.pt"
+        if not weights.is_file():
+            raise FileNotFoundError(f"Missing repaired VAE weights at {weights}")
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        print(f"encode VAE pulses on {device}", flush=True)
+        model = ConvVAE(64).to(device)
+        model.load_state_dict(torch.load(weights, map_location=device))
+        train_vae = _encode(model, train_images_64, device)
+        test_vae = _encode(model, test_images_64, device)
+        pulses["vae"] = _scale_pulses(train_vae, test_vae)
+        del model, train_vae, test_vae
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
 
-    cache_dir = resolve_path(config, "cache_dir")
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    train_map_path = cache_dir / f"train_{config['encoder']['cache_filename']}"
-    test_map_path = cache_dir / f"test_{config['encoder']['cache_filename']}"
-    if train_map_path.exists() and test_map_path.exists():
-        train_maps = np.load(train_map_path)
-        test_maps = np.load(test_map_path)
-    else:
-        print("encode DINOv3 mid-layer maps", flush=True)
-        encoder = build_encoder(config)
-        pool_rows = int(config["stimulus"]["pool_rows"])
-        pool_cols = int(config["stimulus"]["pool_cols"])
-        layer = int(config["encoder"]["mid_layer_index"])
-        train_maps = encoder.encode_mid_patch_maps(
-            [record.path for record in train_images], layer, pool_rows, pool_cols
+    if "dino" in wanted:
+        cache_dir = resolve_path(config, "cache_dir")
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        train_map_path = cache_dir / f"train_{config['encoder']['cache_filename']}"
+        test_map_path = cache_dir / f"test_{config['encoder']['cache_filename']}"
+        if train_map_path.exists() and test_map_path.exists():
+            print("load cached DINOv3 mid-layer maps", flush=True)
+            train_maps = np.load(train_map_path)
+            test_maps = np.load(test_map_path)
+        else:
+            print("encode DINOv3 mid-layer maps", flush=True)
+            encoder = build_encoder(config)
+            pool_rows = int(config["stimulus"]["pool_rows"])
+            pool_cols = int(config["stimulus"]["pool_cols"])
+            layer = int(config["encoder"]["mid_layer_index"])
+            train_maps = encoder.encode_mid_patch_maps(
+                [record.path for record in train_images], layer, pool_rows, pool_cols
+            )
+            test_maps = encoder.encode_mid_patch_maps(
+                [record.path for record in test_images], layer, pool_rows, pool_cols
+            )
+            np.save(train_map_path, train_maps)
+            np.save(test_map_path, test_maps)
+        print("fit DINOv3 site pulse transform on training maps", flush=True)
+        pulse_transform = fit_site_pulse_transform(train_maps, config)
+        pulses["dino"] = (
+            pulse_transform.transform(train_maps),
+            pulse_transform.transform(test_maps),
         )
-        test_maps = encoder.encode_mid_patch_maps(
-            [record.path for record in test_images], layer, pool_rows, pool_cols
-        )
-        np.save(train_map_path, train_maps)
-        np.save(test_map_path, test_maps)
-    pulse_transform = fit_site_pulse_transform(train_maps, config)
-    train_dino = pulse_transform.transform(train_maps)
-    test_dino = pulse_transform.transform(test_maps)
+        del train_maps, test_maps
 
-    pixel_pca = PCA(n_components=64, random_state=0)
-    train_pix = pixel_pca.fit_transform(train_images_64.reshape(len(train_images_64), -1)).astype(np.float32)
-    test_pix = pixel_pca.transform(test_images_64.reshape(len(test_images_64), -1)).astype(np.float32)
-    train_vae_p, test_vae_p = _scale_pulses(train_vae, test_vae)
-    train_pix_p, test_pix_p = _scale_pulses(train_pix, test_pix)
-    return {
-        "dino": (train_dino, test_dino),
-        "vae": (train_vae_p, test_vae_p),
-        "pixel_pca": (train_pix_p, test_pix_p),
-    }
+    if "pixel_pca" in wanted:
+        print("fit pixel PCA on training photos", flush=True)
+        pixel_pca = PCA(n_components=64, random_state=0)
+        train_pix = pixel_pca.fit_transform(
+            train_images_64.reshape(len(train_images_64), -1)
+        ).astype(np.float32)
+        test_pix = pixel_pca.transform(
+            test_images_64.reshape(len(test_images_64), -1)
+        ).astype(np.float32)
+        pulses["pixel_pca"] = _scale_pulses(train_pix, test_pix)
+    return pulses
 
 
 def _ensure_subject(config, discovered, subject: str) -> dict:
@@ -257,29 +285,49 @@ def _choose_matched_k(pulses, train_avg, window, fit_idx, val_idx, config, toler
     }
 
 
-def _run_dish_grid(config, pulses, setting, spike_dir: Path):
+def _run_dish_grid(
+    config,
+    pulses,
+    setting,
+    spike_dir: Path,
+    encoders=None,
+    conditions=None,
+):
     spike_dir.mkdir(parents=True, exist_ok=True)
     records = []
     wirings = [int(v) for v in config["noise_wiring"]["seeds"]]
     noises = [int(v) for v in config["adapter"]["audit_noise_seeds"]]
+    wanted_encoders = tuple(encoders) if encoders is not None else tuple(pulses)
+    wanted_conditions = (
+        tuple(conditions)
+        if conditions is not None
+        else ("connections_on", "connections_off")
+    )
+    print(
+        f"dish grid {setting} on {_dish_device()} "
+        f"encoders={','.join(wanted_encoders)} conditions={','.join(wanted_conditions)}",
+        flush=True,
+    )
     for recurrent, condition in ((True, "connections_on"), (False, "connections_off")):
-        for name, (train_p, test_p) in pulses.items():
+        if condition not in wanted_conditions:
+            continue
+        for name in wanted_encoders:
+            train_p, test_p = pulses[name]
             for wiring in wirings:
                 for noise_seed in noises:
                     stem = f"{setting}_{condition}_{name}_w{wiring}_n{noise_seed}"
                     train_path = spike_dir / f"{stem}_train.npy"
                     test_path = spike_dir / f"{stem}_test.npy"
                     if train_path.exists() and test_path.exists():
-                        train_binned = np.load(train_path)
-                        test_binned = np.load(test_path)
                         print(f"reuse spikes {stem}", flush=True)
                     else:
-                        print(f"simulate {stem}", flush=True)
+                        print(f"simulate {stem} on {_dish_device()}", flush=True)
                         cfg = _dish_cfg(config, wiring, noise_seed, recurrent)
                         train_binned = _simulate_binned(cfg, train_p)
                         test_binned = _simulate_binned(cfg, test_p)
                         np.save(train_path, train_binned)
                         np.save(test_path, test_binned)
+                        del train_binned, test_binned
                     records.append(
                         {
                             "setting": setting,
@@ -289,8 +337,6 @@ def _run_dish_grid(config, pulses, setting, spike_dir: Path):
                             "noise_seed": noise_seed,
                             "train_path": str(train_path),
                             "test_path": str(test_path),
-                            "train_x": _flat(train_binned),
-                            "test_x": _flat(test_binned),
                         }
                     )
     return records
@@ -406,6 +452,7 @@ def main() -> None:
             flush=True,
         )
 
+    print("load THINGS-EEG2 photo records and sub-01 EEG", flush=True)
     dataset = load_things_eeg2(config)
     train_images = dataset.train_images
     test_images = dataset.test_images
@@ -414,7 +461,14 @@ def main() -> None:
     fit_idx = np.asarray(fit_idx, dtype=np.int64)
     val_idx = np.asarray(val_idx, dtype=np.int64)
 
-    pulses = _load_or_build_pulses(config, train_images, test_images, resolve_path(config, "results_dir"))
+    stage_encoders = ("dino",) if args.stage == "sub01" else ENCODERS
+    pulses = _load_or_build_pulses(
+        config,
+        train_images,
+        test_images,
+        resolve_path(config, "results_dir"),
+        encoders=stage_encoders,
+    )
     downloads = []
     loaded = {}
     excluded = []
@@ -449,21 +503,40 @@ def main() -> None:
         raise RuntimeError("sub-01 failed the shape assertion")
 
     window = _window(config, loaded["sub-01"]["train"].times_s)
+    print("average sub-01 EEG and estimate the noise ceiling", flush=True)
     sub01_train_avg, sub01_test_avg, sub01_ceiling = _subject_block(
         loaded["sub-01"], window, config["round1"]
     )
 
     # Full-setting dish recordings, reused for every subject.
-    full_records = _run_dish_grid(config, pulses, "full", spike_dir)
+    # sub-01 reproduction only needs DINOv3 with connections on.
+    if args.stage == "sub01":
+        full_records = _run_dish_grid(
+            config,
+            pulses,
+            "full",
+            spike_dir,
+            encoders=("dino",),
+            conditions=("connections_on",),
+        )
+    else:
+        full_records = _run_dish_grid(config, pulses, "full", spike_dir)
 
     def dish_rows_for(records, encoder, condition, train_avg, test_avg):
         rows = []
         for record in records:
             if record["encoder"] != encoder or record["condition"] != condition:
                 continue
+            print(
+                f"score {record['setting']} {record['condition']} {record['encoder']} "
+                f"w{record['wiring_seed']} n{record['noise_seed']}",
+                flush=True,
+            )
+            train_x = _flat_from_path(record["train_path"])
+            test_x = _flat_from_path(record["test_path"])
             score, alpha = _score_features(
-                record["train_x"],
-                record["test_x"],
+                train_x,
+                test_x,
                 train_avg,
                 test_avg,
                 window,
@@ -471,6 +544,7 @@ def main() -> None:
                 val_idx,
                 config,
             )
+            del train_x, test_x
             rows.append(
                 {
                     "wiring_seed": record["wiring_seed"],
@@ -482,9 +556,11 @@ def main() -> None:
         return rows
 
     # sub-01 reproduction on the full setting.
+    print("score sub-01 DINOv3 no-dish EEG r", flush=True)
     dino_no_dish, _, _, _ = _score_no_dish(
         pulses["dino"][0], pulses["dino"][1], sub01_train_avg, sub01_test_avg, window, fit_idx, val_idx, config
     )
+    print("score sub-01 DINOv3 dish EEG r from saved spikes", flush=True)
     dino_dish_rows = dish_rows_for(full_records, "dino", "connections_on", sub01_train_avg, sub01_test_avg)
     dino_dish = float(np.mean([row["eeg_r"] for row in dino_dish_rows]))
     no_dish_ok = abs(dino_no_dish - float(config["round1"]["reproduce_no_dish"])) <= float(
