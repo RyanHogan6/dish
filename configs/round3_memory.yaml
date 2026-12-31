@@ -1,0 +1,128 @@
+# Round 3 / Gate 3b: 8-photo post-offset memory curve on THINGS-EEG2 test photos.
+# Tests whether recurrent dish connections retain stimulus identity at >= 100 ms
+# after stimulus offset (record_mode: response ONLY, zero stimulus-period bins).
+# Gate 3c scaling stays strictly gated on Gate 3b PASS and is NOT started here.
+
+seed: 0
+
+paths:
+  project_root: .
+  data_dir: data
+  raw_dir: data/raw
+  extracted_dir: data/extracted
+  cache_dir: data/cache
+  results_dir: results
+  figures_dir: results/figures
+
+dataset:
+  name: things-eeg2
+  n_train_images: 16540
+  n_test_images: 200
+  n_train_concepts: 1654
+  n_test_concepts: 200
+  training_images_dirname: training_images
+  test_images_dirname: test_images
+  metadata_filename: image_metadata.npy
+  forbidden_standins:
+    - mnist
+    - digits
+    - sklearn.datasets
+
+encoder:
+  name: dinov3
+  model_id: dinov3_vits16_pretrain_lvd1689m
+  hub_name: dinov3_vits16
+  repo_dir: third_party/dinov3
+  checkpoint_filename: dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  checkpoint_path: data/weights/dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  checkpoint_env_var: DINOV3_CHECKPOINT
+  feature: mid_patch_tokens
+  feature_dim: 384
+  mid_layer_index: 7
+  image_size: 224
+  batch_size: 16
+  device: auto
+  cache_filename: dinov3_vits16_mid7_pool2x4.npy
+  token_env_vars:
+    - HF_TOKEN
+    - HUGGING_FACE_HUB_TOKEN
+
+image_features:
+  pca_dim: 64
+  scale_min: 0.0
+  scale_max: 1.0
+
+stimulus:
+  n_sites: 8
+  n_frames: 8
+  pool_rows: 2
+  pool_cols: 4
+  stim_pad_indices: [9, 12, 14, 17, 41, 44, 46, 49]
+
+ridge:
+  alpha: 100.0
+  fit_intercept: true
+  alpha_grid: [0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0]
+
+dish:
+  grid_rows: 16
+  grid_cols: 16
+  n_pads: 64
+  frac_exc: 0.8
+  conn_lambda: 0.25
+  mean_in_degree: 24
+  w_exc: 1.6
+  w_inh: 4.0
+  tau_syn: 5.0
+  noise_exc: 1.2
+  noise_inh: 0.8
+  dt: 1.0
+  n_steps: 40
+  warmup_steps: 40
+  max_rate_hz: 80
+  pulse_amplitude: 36.0
+  pad_spread: 0.18
+  batch_size: 256
+  frame_steps: 20
+  response_steps: 100
+  n_bins: 5
+  recurrent: true
+  membrane_noise: true
+  pulse_mode: amplitude
+  membrane_noise_scale: 1.0
+  stagger_steps: 0
+  response_delay_steps: 0
+  record_mode: response
+
+round3_memory:
+  n_photos: 8
+  # Pre-registered, evenly spaced across the 200 held-out THINGS-EEG2 test concepts.
+  photo_indices: [0, 25, 50, 75, 100, 125, 150, 175]
+  delays_ms: [0, 50, 100, 300, 1000]
+  response_steps: 100
+  n_bins: 5
+  record_mode: response
+  wiring_seeds: [0, 1, 2, 3, 4]
+  n_train_repeats: 40
+  n_test_repeats: 20
+  base_noise_seed: 1000
+  random_pattern_seed: 42
+  cv_folds: 5
+  n_shuffle_repeats: 5
+  n_permutations: 1000
+  permutation_seed: 2026
+  stimulus_types:
+    - photo
+    - matched_random
+  conditions:
+    - connections_on
+    - connections_off
+  a10_usd_per_sec: 0.000275
+  gate3b:
+    min_delay_ms: 100
+    chance_accuracy: 0.125
+    pass_min_accuracy: 0.25
+    pass_max_p_value: 0.01
+    shuffled_tolerance: 0.03
+    attribution_min_delta_rec: 0.05
+    attribution_min_wirings: 4
