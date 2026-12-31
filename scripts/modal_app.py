@@ -153,18 +153,26 @@ def _require_round1_data() -> None:
         )
 
 
+def _commit_on_checkpoint(key: str, _path: Path) -> None:
+    print(f"modal volume.commit() after checkpoint {key}", flush=True)
+    volume.commit()
+
+
 def _run_round1_stage(stage: str) -> None:
-    command = [
-        sys.executable,
-        str(Path(REMOTE_ROOT) / "scripts" / "run_round1_subjects.py"),
-        "--config",
-        str(_runtime_config("round1_subjects.yaml")),
-        "--stage",
-        stage,
-    ]
-    env = os.environ.copy()
-    env["PYTHONPATH"] = REMOTE_ROOT
-    subprocess.run(command, check=True, cwd=REMOTE_ROOT, env=env)
+    from scripts.run_round1_subjects import run_round1 as run_round1_script
+
+    runtime_cfg = _runtime_config("round1_subjects.yaml")
+    prev_cwd = os.getcwd()
+    try:
+        os.chdir(REMOTE_ROOT)
+        run_round1_script(
+            config_path=runtime_cfg,
+            stage=stage,
+            on_checkpoint=_commit_on_checkpoint,
+            device="auto",
+        )
+    finally:
+        os.chdir(prev_cwd)
 
 
 def _read_json_if_present(path: Path) -> dict | None:

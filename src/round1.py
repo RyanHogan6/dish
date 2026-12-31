@@ -7,8 +7,8 @@ from typing import Any
 import numpy as np
 from sklearn.decomposition import PCA
 
+from src.fast_ridge import fast_choose_eeg_alpha, fast_eeg_score
 from src.metrics import accuracy_over_time, window_mean
-from src.targets import fit_standardizer_on_training
 
 
 def assert_eeg_shapes(
@@ -88,28 +88,20 @@ def trim_pulses(train_pulses: np.ndarray, test_pulses: np.ndarray, fit_idx: np.n
 
 
 def eeg_score(train_x, test_x, train_avg, test_avg, window_mask, alpha, seed: int) -> float:
-    from sklearn.linear_model import Ridge
-
-    flat = train_avg.reshape(train_avg.shape[0], -1)
-    standardizer = fit_standardizer_on_training(flat)
-    model = Ridge(alpha=float(alpha), fit_intercept=True, random_state=int(seed))
-    model.fit(train_x, standardizer.transform(flat))
-    pred = model.predict(test_x) * standardizer.scale_ + standardizer.mean_
-    pred = pred.reshape(test_x.shape[0], train_avg.shape[1], train_avg.shape[2])
-    return float(window_mean(accuracy_over_time(pred, test_avg), window_mask))
+    del seed
+    return fast_eeg_score(train_x, test_x, train_avg, test_avg, window_mask, float(alpha))
 
 
 def choose_eeg_alpha(train_x, val_x, train_avg, val_avg, window_mask, config) -> float:
-    best_alpha = float(config["ridge"]["alpha"])
-    best = -1e9
-    for alpha in config["ridge"]["alpha_grid"]:
-        score = eeg_score(
-            train_x, val_x, train_avg, val_avg, window_mask, alpha, int(config["seed"])
-        )
-        if score > best:
-            best = score
-            best_alpha = float(alpha)
-    return best_alpha
+    return fast_choose_eeg_alpha(
+        train_x,
+        val_x,
+        train_avg,
+        val_avg,
+        window_mask,
+        config["ridge"]["alpha_grid"],
+        default_alpha=float(config["ridge"]["alpha"]),
+    )
 
 
 def paired_win_fraction(dino_rows: list[dict], other_rows: list[dict], key: str = "eeg_r") -> dict[str, Any]:

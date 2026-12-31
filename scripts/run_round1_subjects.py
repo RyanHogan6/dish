@@ -5,10 +5,12 @@ from __future__ import annotations
 
 import argparse
 import copy
+import gc
 import json
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import torch
@@ -17,6 +19,7 @@ from sklearn.decomposition import PCA
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from src.checkpoint import CheckpointCallback, CheckpointStore, atomic_write_json, atomic_write_text
 from src.config import load_config, resolve_path
 from src.data.osf_preprocessed import (
     discover_subject_archives,
@@ -26,6 +29,13 @@ from src.data.osf_preprocessed import (
 from src.data.pairing import averaged_eeg
 from src.data.splits import held_out_concepts_from_training
 from src.data.things_eeg2 import _load_eeg_dict, load_things_eeg2
+from src.encoders.factory import build_encoder
+from src.fast_ridge import (
+    EEGTargetSet,
+    fast_choose_eeg_alpha_with_score,
+    resolve_device,
+    score_feature_matrix_targets,
+)
 from src.network import build_network
 from src.round1 import (
     assert_eeg_shapes,
@@ -37,7 +47,6 @@ from src.round1 import (
     paired_win_fraction,
     trim_pulses,
 )
-from src.encoders.factory import build_encoder
 from src.spatiotemporal import fit_site_pulse_transform
 from src.targets import times_to_ms, window_mask_from_times
 from src.vae import ConvVAE
@@ -235,40 +244,50 @@ def _score_features(train_x, test_x, train_avg, test_avg, window, fit_idx, val_i
     return score, alpha
 
 
-def _choose_matched_k(pulses, train_avg, window, fit_idx, val_idx, config, tolerance):
+def _choose_matched_k(
+    pulses,
+    train_window,
+    fit_idx,
+    val_idx,
+    config,
+    tolerance,
+    *,
+    device: str = "auto",
+):
+    alpha_grid = [float(a) for a in config["ridge"]["alpha_grid"]]
+    default_alpha = float(config["ridge"]["alpha"])
+    fit_y = train_window[fit_idx]
+    val_y = train_window[val_idx]
     full_scores = {}
     scans = {}
     for name, (train_p, _) in pulses.items():
         train_x = train_p.reshape(len(train_p), -1)
-        alpha = choose_eeg_alpha(
-            train_x[fit_idx], train_x[val_idx], train_avg[fit_idx], train_avg[val_idx], window, config
-        )
-        full_scores[name] = eeg_score(
+        _, full_r = fast_choose_eeg_alpha_with_score(
             train_x[fit_idx],
             train_x[val_idx],
-            train_avg[fit_idx],
-            train_avg[val_idx],
-            window,
-            alpha,
-            int(config["seed"]),
+            fit_y,
+            val_y,
+            None,
+            alpha_grid,
+            default_alpha=default_alpha,
+            device=device,
         )
+        full_scores[name] = float(full_r)
         scans[name] = []
         for k in range(1, 65):
             train_trim, _ = trim_pulses(train_p, train_p, fit_idx, k)
             trim_x = train_trim.reshape(len(train_trim), -1)
-            alpha_k = choose_eeg_alpha(
-                trim_x[fit_idx], trim_x[val_idx], train_avg[fit_idx], train_avg[val_idx], window, config
-            )
-            val_r = eeg_score(
+            alpha_k, val_r = fast_choose_eeg_alpha_with_score(
                 trim_x[fit_idx],
                 trim_x[val_idx],
-                train_avg[fit_idx],
-                train_avg[val_idx],
-                window,
-                alpha_k,
-                int(config["seed"]),
+                fit_y,
+                val_y,
+                None,
+                alpha_grid,
+                default_alpha=default_alpha,
+                device=device,
             )
-            scans[name].append({"k": k, "val_eeg_r": val_r, "alpha": alpha_k})
+            scans[name].append({"k": k, "val_eeg_r": float(val_r), "alpha": float(alpha_k)})
     target = float(min(full_scores.values()))
     chosen = {}
     for name in ENCODERS:
@@ -342,22 +361,342 @@ def _run_dish_grid(
     return records
 
 
-def _subject_block(subject_pack, window, ceiling_cfg):
+def _subject_window_and_ceiling(subject_pack, window, ceiling_cfg, cached_ceiling=None):
     train_avg = averaged_eeg(subject_pack["train"])
     test_avg = averaged_eeg(subject_pack["test"])
-    ceiling = noise_ceiling(
-        subject_pack["test"].data,
-        window,
-        int(ceiling_cfg["ceiling_splits"]),
-        int(ceiling_cfg["ceiling_seed"]),
-    )
-    return train_avg, test_avg, ceiling
+    train_win = np.ascontiguousarray(train_avg[:, :, window])
+    test_win = np.ascontiguousarray(test_avg[:, :, window])
+    del train_avg, test_avg
+    if cached_ceiling is not None:
+        ceiling = cached_ceiling
+    else:
+        ceiling = noise_ceiling(
+            subject_pack["test"].data,
+            window,
+            int(ceiling_cfg["ceiling_splits"]),
+            int(ceiling_cfg["ceiling_seed"]),
+        )
+    return train_win, test_win, ceiling
 
 
 def _normalized(score, ceiling):
     if ceiling is None or ceiling <= 0:
         return None
     return float(score) / float(ceiling)
+
+
+def _build_target_sets(
+    loaded_subjects: list[str],
+    train_windows: dict[str, np.ndarray],
+    test_windows: dict[str, np.ndarray],
+) -> tuple[list[EEGTargetSet], list[EEGTargetSet]]:
+    subject_targets = [
+        EEGTargetSet(name=s, train_window=train_windows[s], test_window=test_windows[s])
+        for s in loaded_subjects
+    ]
+    avg_target = EEGTargetSet(
+        name="average",
+        train_window=np.mean([train_windows[s] for s in loaded_subjects], axis=0),
+        test_window=np.mean([test_windows[s] for s in loaded_subjects], axis=0),
+    )
+    loso_targets: list[EEGTargetSet] = []
+    if len(loaded_subjects) > 1:
+        for held in loaded_subjects:
+            others = [s for s in loaded_subjects if s != held]
+            loso_targets.append(
+                EEGTargetSet(
+                    name=f"loso:{held}",
+                    train_window=np.mean([train_windows[s] for s in others], axis=0),
+                    test_window=test_windows[held],
+                )
+            )
+    all_targets = [*subject_targets, avg_target, *loso_targets]
+    return subject_targets, all_targets
+
+
+def _score_no_dish_block(
+    *,
+    key: str,
+    train_p: np.ndarray,
+    test_p: np.ndarray,
+    targets: list[EEGTargetSet],
+    loaded_subjects: list[str],
+    fit_idx: np.ndarray,
+    val_idx: np.ndarray,
+    alpha_grid: list[float],
+    default_alpha: float,
+    checkpoint_store: CheckpointStore,
+    device: str,
+) -> dict[str, dict[str, float]]:
+    cached = checkpoint_store.load(key)
+    if cached is not None:
+        if not checkpoint_store.is_recorded(key):
+            subj_mean = float(np.mean([cached[s]["eeg_r"] for s in loaded_subjects]))
+            summary = f"mean_r={subj_mean:.4f}"
+            if "average" in cached:
+                summary += f" avg_r={cached['average']['eeg_r']:.4f}"
+            checkpoint_store.update_running_score(key, summary)
+            checkpoint_store.mark_resumed(key, progress_summary=summary)
+        return cached
+
+    train_x = train_p.reshape(len(train_p), -1)
+    test_x = test_p.reshape(len(test_p), -1)
+    scored = score_feature_matrix_targets(
+        train_x,
+        test_x,
+        targets,
+        fit_idx,
+        val_idx,
+        alpha_grid,
+        default_alpha=default_alpha,
+        device=device,
+        shuffled_target_names=loaded_subjects,
+        shuffle_seed=0,
+    )
+    subj_mean = float(np.mean([scored[s]["eeg_r"] for s in loaded_subjects]))
+    summary = f"mean_r={subj_mean:.4f}"
+    if "average" in scored:
+        summary += f" avg_r={scored['average']['eeg_r']:.4f}"
+    checkpoint_store.update_running_score(key, summary)
+    checkpoint_store.save(key, scored, progress_summary=summary)
+    return scored
+
+
+def _score_dish_wiring_block(
+    *,
+    key: str,
+    block_records: list[dict[str, Any]],
+    targets: list[EEGTargetSet],
+    loaded_subjects: list[str],
+    fit_idx: np.ndarray,
+    val_idx: np.ndarray,
+    alpha_grid: list[float],
+    default_alpha: float,
+    checkpoint_store: CheckpointStore,
+    device: str,
+) -> list[dict[str, Any]]:
+    cached = checkpoint_store.load(key)
+    if cached is not None:
+        if not checkpoint_store.is_recorded(key):
+            subj_vals = [row["targets"][s]["eeg_r"] for row in cached for s in loaded_subjects]
+            summary = f"mean_r={float(np.mean(subj_vals)):.4f} ({len(cached)} seeds)"
+            checkpoint_store.update_running_score(key, summary)
+            checkpoint_store.mark_resumed(key, progress_summary=summary)
+        return cached
+
+    block_rows: list[dict[str, Any]] = []
+    for record in block_records:
+        train_x = _flat_from_path(record["train_path"])
+        test_x = _flat_from_path(record["test_path"])
+        scored = score_feature_matrix_targets(
+            train_x,
+            test_x,
+            targets,
+            fit_idx,
+            val_idx,
+            alpha_grid,
+            default_alpha=default_alpha,
+            device=device,
+        )
+        del train_x, test_x
+        block_rows.append(
+            {
+                "wiring_seed": int(record["wiring_seed"]),
+                "noise_seed": int(record["noise_seed"]),
+                "targets": scored,
+            }
+        )
+    subj_vals = [row["targets"][s]["eeg_r"] for row in block_rows for s in loaded_subjects]
+    summary = f"mean_r={float(np.mean(subj_vals)):.4f} ({len(block_rows)} seeds)"
+    checkpoint_store.update_running_score(key, summary)
+    checkpoint_store.save(key, block_rows, progress_summary=summary)
+    return block_rows
+
+
+def _wiring_groups(
+    records: list[dict[str, Any]],
+    condition: str,
+    encoder: str,
+) -> list[tuple[int, list[dict[str, Any]]]]:
+    by_wiring: dict[int, list[dict[str, Any]]] = {}
+    order: list[int] = []
+    for record in records:
+        if record["condition"] != condition or record["encoder"] != encoder:
+            continue
+        wiring = int(record["wiring_seed"])
+        if wiring not in by_wiring:
+            by_wiring[wiring] = []
+            order.append(wiring)
+        by_wiring[wiring].append(record)
+    return [(w, by_wiring[w]) for w in order]
+
+
+def score_round1_blocks(
+    *,
+    loaded_subjects: list[str],
+    train_windows: dict[str, np.ndarray],
+    test_windows: dict[str, np.ndarray],
+    ceilings: dict[str, dict[str, Any]],
+    settings: dict[str, tuple[dict[str, tuple[np.ndarray, np.ndarray]], list[dict[str, Any]]]],
+    fit_idx: np.ndarray,
+    val_idx: np.ndarray,
+    config: dict[str, Any],
+    checkpoint_store: CheckpointStore,
+    encoders: tuple[str, ...] = ENCODERS,
+    device: str = "auto",
+) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any], dict[str, Any]]:
+    """Score all Round 1 no-dish and dish blocks with single-load inversion and checkpointing."""
+    alpha_grid = [float(a) for a in config["ridge"]["alpha_grid"]]
+    default_alpha = float(config["ridge"]["alpha"])
+    subject_targets, all_targets = _build_target_sets(loaded_subjects, train_windows, test_windows)
+
+    # Count total blocks when not pre-configured so stdout displays accurate [k/N] and ETA.
+    total_blocks = 0
+    for _, (_, records) in settings.items():
+        total_blocks += len(encoders)
+        for condition in ("connections_on", "connections_off"):
+            for encoder in encoders:
+                total_blocks += len(_wiring_groups(records, condition, encoder))
+    if checkpoint_store.total_units < total_blocks:
+        checkpoint_store.set_total(total_blocks)
+
+    no_dish_results: dict[tuple[str, str], dict[str, dict[str, float]]] = {}
+    dish_results: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+
+    for setting, (pulse_map, records) in settings.items():
+        for encoder in encoders:
+            no_dish_key = f"no_dish_{setting}_{encoder}"
+            no_dish_results[(setting, encoder)] = _score_no_dish_block(
+                key=no_dish_key,
+                train_p=pulse_map[encoder][0],
+                test_p=pulse_map[encoder][1],
+                targets=all_targets,
+                loaded_subjects=loaded_subjects,
+                fit_idx=fit_idx,
+                val_idx=val_idx,
+                alpha_grid=alpha_grid,
+                default_alpha=default_alpha,
+                checkpoint_store=checkpoint_store,
+                device=device,
+            )
+
+        for condition in ("connections_on", "connections_off"):
+            targets = all_targets if condition == "connections_on" else subject_targets
+            for encoder in encoders:
+                combined_rows: list[dict[str, Any]] = []
+                for wiring, block_records in _wiring_groups(records, condition, encoder):
+                    block_key = f"dish_{setting}_{condition}_{encoder}_w{wiring}"
+                    block_rows = _score_dish_wiring_block(
+                        key=block_key,
+                        block_records=block_records,
+                        targets=targets,
+                        loaded_subjects=loaded_subjects,
+                        fit_idx=fit_idx,
+                        val_idx=val_idx,
+                        alpha_grid=alpha_grid,
+                        default_alpha=default_alpha,
+                        checkpoint_store=checkpoint_store,
+                        device=device,
+                    )
+                    combined_rows.extend(block_rows)
+                dish_results[(setting, condition, encoder)] = combined_rows
+
+    per_subject: dict[str, Any] = {}
+    score_table: list[dict[str, Any]] = []
+    for subject in loaded_subjects:
+        ceiling_val = ceilings[subject]["ceiling"]
+        per_subject[subject] = {}
+        for setting in settings:
+            per_subject[subject][setting] = {}
+            for encoder in encoders:
+                nd = no_dish_results[(setting, encoder)][subject]
+                no_dish = float(nd["eeg_r"])
+                alpha = float(nd["alpha"])
+                shuffled = float(nd["shuffled_eeg_r"])
+                on_rows = [
+                    {
+                        "wiring_seed": int(row["wiring_seed"]),
+                        "noise_seed": int(row["noise_seed"]),
+                        "eeg_r": float(row["targets"][subject]["eeg_r"]),
+                        "alpha": float(row["targets"][subject]["alpha"]),
+                    }
+                    for row in dish_results[(setting, "connections_on", encoder)]
+                ]
+                off_rows = [
+                    {
+                        "wiring_seed": int(row["wiring_seed"]),
+                        "noise_seed": int(row["noise_seed"]),
+                        "eeg_r": float(row["targets"][subject]["eeg_r"]),
+                        "alpha": float(row["targets"][subject]["alpha"]),
+                    }
+                    for row in dish_results[(setting, "connections_off", encoder)]
+                ]
+                dish_mean = float(np.mean([row["eeg_r"] for row in on_rows]))
+                off_mean = float(np.mean([row["eeg_r"] for row in off_rows])) if off_rows else 0.0
+                kept = dish_mean / no_dish if no_dish else None
+                block = {
+                    "no_dish_eeg_r": no_dish,
+                    "no_dish_alpha": alpha,
+                    "dish_eeg_r": dish_mean,
+                    "dish_rows": on_rows,
+                    "connections_off_rows": off_rows,
+                    "connections_off_eeg_r": off_mean,
+                    "kept_fraction": kept,
+                    "shuffled_eeg_r": shuffled,
+                    "no_dish_over_ceiling": _normalized(no_dish, ceiling_val),
+                    "dish_over_ceiling": _normalized(dish_mean, ceiling_val),
+                }
+                per_subject[subject][setting][encoder] = block
+                score_table.append(
+                    {
+                        "setting": setting,
+                        "subject": subject,
+                        "encoder": encoder,
+                        "no_dish_eeg_r": no_dish,
+                        "dish_eeg_r": dish_mean,
+                        "kept_fraction": kept,
+                        "no_dish_over_ceiling": block["no_dish_over_ceiling"],
+                        "dish_over_ceiling": block["dish_over_ceiling"],
+                    }
+                )
+
+    average_scores: dict[str, Any] = {}
+    loso: dict[str, Any] = {}
+    for setting in settings:
+        average_scores[setting] = {}
+        loso[setting] = {}
+        for encoder in encoders:
+            avg_nd = float(no_dish_results[(setting, encoder)]["average"]["eeg_r"])
+            avg_on_rows = [
+                {
+                    "wiring_seed": int(row["wiring_seed"]),
+                    "noise_seed": int(row["noise_seed"]),
+                    "eeg_r": float(row["targets"]["average"]["eeg_r"]),
+                    "alpha": float(row["targets"]["average"]["alpha"]),
+                }
+                for row in dish_results[(setting, "connections_on", encoder)]
+            ]
+            average_scores[setting][encoder] = {
+                "no_dish_eeg_r": avg_nd,
+                "dish_eeg_r": float(np.mean([row["eeg_r"] for row in avg_on_rows])),
+                "dish_rows": avg_on_rows,
+            }
+        if len(loaded_subjects) > 1:
+            for held in loaded_subjects:
+                loso_key = f"loso:{held}"
+                loso[setting][held] = {}
+                for encoder in encoders:
+                    held_nd = float(no_dish_results[(setting, encoder)][loso_key]["eeg_r"])
+                    held_on_scores = [
+                        float(row["targets"][loso_key]["eeg_r"])
+                        for row in dish_results[(setting, "connections_on", encoder)]
+                    ]
+                    loso[setting][held][encoder] = {
+                        "no_dish_eeg_r": held_nd,
+                        "dish_eeg_r": float(np.mean(held_on_scores)),
+                    }
+
+    return per_subject, score_table, average_scores, loso
 
 
 def _write_gate_markdown(path: Path, summary: dict) -> None:
@@ -425,22 +764,28 @@ def _write_gate_markdown(path: Path, summary: dict) -> None:
         ]
     )
     lines.extend(["## Gate 1b", "", summary["gate_1b"]["decision"], "", summary["gate_1b"]["reason"], ""])
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    atomic_write_text(path, "\n".join(lines) + "\n")
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default=str(ROOT / "configs" / "round1_subjects.yaml"))
-    parser.add_argument("--stage", choices=["sub01", "full"], default="full")
-    parser.add_argument("--limit", type=int, default=None)
-    args = parser.parse_args()
-    if args.limit is not None:
+def run_round1(
+    *,
+    config_path: str | Path,
+    stage: str = "full",
+    limit: int | None = None,
+    on_checkpoint: CheckpointCallback | None = None,
+    device: str = "auto",
+    encoders: tuple[str, ...] | None = None,
+) -> dict[str, Any]:
+    if limit is not None:
         raise RuntimeError("Round 1 uses the full photo sets, not --limit")
-    config = load_config(args.config)
+    config = load_config(config_path)
     started = time.time()
+    ridge_device = resolve_device(device)
     results_dir = resolve_path(config, "results_dir") / "round1"
     results_dir.mkdir(parents=True, exist_ok=True)
     spike_dir = results_dir / "spikes"
+    ckpt_dir = results_dir / "checkpoints"
+    progress_path = results_dir / "progress.md"
 
     discovered = discover_subject_archives(
         list(config["osf"]["subjects"]),
@@ -461,7 +806,7 @@ def main() -> None:
     fit_idx = np.asarray(fit_idx, dtype=np.int64)
     val_idx = np.asarray(val_idx, dtype=np.int64)
 
-    stage_encoders = ("dino",) if args.stage == "sub01" else ENCODERS
+    stage_encoders = encoders if encoders is not None else (("dino",) if stage == "sub01" else ENCODERS)
     pulses = _load_or_build_pulses(
         config,
         train_images,
@@ -470,11 +815,14 @@ def main() -> None:
         encoders=stage_encoders,
     )
     downloads = []
-    loaded = {}
+    loaded_subjects: list[str] = []
     excluded = []
+    train_windows: dict[str, np.ndarray] = {}
+    test_windows: dict[str, np.ndarray] = {}
+    ceilings: dict[str, dict[str, Any]] = {}
 
-    subjects_now = ["sub-01"] if args.stage == "sub01" else list(config["osf"]["subjects"])
-    if args.stage == "full":
+    subjects_now = ["sub-01"] if stage == "sub01" else list(config["osf"]["subjects"])
+    if stage == "full":
         repro_path = results_dir / "sub01_reproduction.json"
         if not repro_path.is_file():
             raise RuntimeError("Run --stage sub01 and pass the reproduction check first")
@@ -482,6 +830,23 @@ def main() -> None:
         if not repro.get("passed"):
             raise RuntimeError("sub-01 reproduction failed; not fetching the other subjects")
 
+    wirings = [int(v) for v in config["noise_wiring"]["seeds"]]
+    expected_units = (
+        1 + len(wirings)
+        if stage == "sub01"
+        else 1 + 2 * len(ENCODERS) + 2 * 2 * len(ENCODERS) * len(wirings)
+    )
+    checkpoint_store = CheckpointStore(
+        ckpt_dir,
+        progress_path=progress_path,
+        title=f"Round 1 scoring ({stage})",
+        total_units=expected_units,
+        on_checkpoint=on_checkpoint,
+        metadata={"stage": stage, "ridge_device": ridge_device},
+    )
+    cached_ceilings = checkpoint_store.load("ceilings") or {}
+
+    window: np.ndarray | None = None
     for subject in subjects_now:
         pack = _ensure_subject(config, discovered, subject)
         downloads.append(
@@ -497,20 +862,36 @@ def main() -> None:
             excluded.append(subject)
             print(f"excluding {subject}: shapes {pack['shapes']}", flush=True)
             continue
-        loaded[subject] = pack
+        if window is None:
+            window = _window(config, pack["train"].times_s)
+        print(f"window {subject} EEG and estimate noise ceiling", flush=True)
+        train_win, test_win, ceiling = _subject_window_and_ceiling(
+            pack,
+            window,
+            config["round1"],
+            cached_ceiling=cached_ceilings.get(subject),
+        )
+        train_windows[subject] = train_win
+        test_windows[subject] = test_win
+        ceilings[subject] = ceiling
+        loaded_subjects.append(subject)
+        del pack
+    gc.collect()
 
-    if "sub-01" not in loaded:
+    if "sub-01" not in train_windows or window is None:
         raise RuntimeError("sub-01 failed the shape assertion")
 
-    window = _window(config, loaded["sub-01"]["train"].times_s)
-    print("average sub-01 EEG and estimate the noise ceiling", flush=True)
-    sub01_train_avg, sub01_test_avg, sub01_ceiling = _subject_block(
-        loaded["sub-01"], window, config["round1"]
-    )
+    if stage == "full" and set(ceilings) != set(cached_ceilings):
+        checkpoint_store.save(
+            "ceilings",
+            ceilings,
+            progress_summary=f"{len(ceilings)} subjects",
+            advance=False,
+        )
 
     # Full-setting dish recordings, reused for every subject.
     # sub-01 reproduction only needs DINOv3 with connections on.
-    if args.stage == "sub01":
+    if stage == "sub01":
         full_records = _run_dish_grid(
             config,
             pulses,
@@ -522,46 +903,53 @@ def main() -> None:
     else:
         full_records = _run_dish_grid(config, pulses, "full", spike_dir)
 
-    def dish_rows_for(records, encoder, condition, train_avg, test_avg):
-        rows = []
-        for record in records:
-            if record["encoder"] != encoder or record["condition"] != condition:
-                continue
-            print(
-                f"score {record['setting']} {record['condition']} {record['encoder']} "
-                f"w{record['wiring_seed']} n{record['noise_seed']}",
-                flush=True,
-            )
-            train_x = _flat_from_path(record["train_path"])
-            test_x = _flat_from_path(record["test_path"])
-            score, alpha = _score_features(
-                train_x,
-                test_x,
-                train_avg,
-                test_avg,
-                window,
-                fit_idx,
-                val_idx,
-                config,
-            )
-            del train_x, test_x
-            rows.append(
+    alpha_grid = [float(a) for a in config["ridge"]["alpha_grid"]]
+    default_alpha = float(config["ridge"]["alpha"])
+
+    # sub-01 reproduction on the full setting (single-load batched across all loaded targets).
+    _, repro_targets = _build_target_sets(loaded_subjects, train_windows, test_windows)
+    repro_prefix = "sub01_" if stage == "sub01" else ""
+    print(f"score DINOv3 no-dish EEG r on {ridge_device}", flush=True)
+    dino_no_dish_scored = _score_no_dish_block(
+        key=f"{repro_prefix}no_dish_full_dino",
+        train_p=pulses["dino"][0],
+        test_p=pulses["dino"][1],
+        targets=repro_targets if stage == "full" else [repro_targets[0]],
+        loaded_subjects=loaded_subjects,
+        fit_idx=fit_idx,
+        val_idx=val_idx,
+        alpha_grid=alpha_grid,
+        default_alpha=default_alpha,
+        checkpoint_store=checkpoint_store,
+        device=ridge_device,
+    )
+    dino_no_dish = float(dino_no_dish_scored["sub-01"]["eeg_r"])
+
+    print(f"score DINOv3 dish EEG r from saved spikes on {ridge_device}", flush=True)
+    dino_dish_rows = []
+    for wiring, block_records in _wiring_groups(full_records, "connections_on", "dino"):
+        block_rows = _score_dish_wiring_block(
+            key=f"{repro_prefix}dish_full_connections_on_dino_w{wiring}",
+            block_records=block_records,
+            targets=repro_targets if stage == "full" else [repro_targets[0]],
+            loaded_subjects=loaded_subjects,
+            fit_idx=fit_idx,
+            val_idx=val_idx,
+            alpha_grid=alpha_grid,
+            default_alpha=default_alpha,
+            checkpoint_store=checkpoint_store,
+            device=ridge_device,
+        )
+        for row in block_rows:
+            dino_dish_rows.append(
                 {
-                    "wiring_seed": record["wiring_seed"],
-                    "noise_seed": record["noise_seed"],
-                    "eeg_r": score,
-                    "alpha": alpha,
+                    "wiring_seed": int(row["wiring_seed"]),
+                    "noise_seed": int(row["noise_seed"]),
+                    "eeg_r": float(row["targets"]["sub-01"]["eeg_r"]),
+                    "alpha": float(row["targets"]["sub-01"]["alpha"]),
                 }
             )
-        return rows
 
-    # sub-01 reproduction on the full setting.
-    print("score sub-01 DINOv3 no-dish EEG r", flush=True)
-    dino_no_dish, _, _, _ = _score_no_dish(
-        pulses["dino"][0], pulses["dino"][1], sub01_train_avg, sub01_test_avg, window, fit_idx, val_idx, config
-    )
-    print("score sub-01 DINOv3 dish EEG r from saved spikes", flush=True)
-    dino_dish_rows = dish_rows_for(full_records, "dino", "connections_on", sub01_train_avg, sub01_test_avg)
     dino_dish = float(np.mean([row["eeg_r"] for row in dino_dish_rows]))
     no_dish_ok = abs(dino_no_dish - float(config["round1"]["reproduce_no_dish"])) <= float(
         config["round1"]["reproduce_no_dish_tol"]
@@ -577,133 +965,62 @@ def main() -> None:
         "passed": bool(no_dish_ok and dish_ok),
         "dish_rows": dino_dish_rows,
     }
-    (results_dir / "sub01_reproduction.json").write_text(json.dumps(repro, indent=2) + "\n", encoding="utf-8")
+    atomic_write_json(results_dir / "sub01_reproduction.json", repro)
     print(json.dumps({k: repro[k] for k in repro if k != "dish_rows"}, indent=2), flush=True)
-    if args.stage == "sub01":
+    if stage == "sub01":
+        checkpoint_store.finish()
         if not repro["passed"]:
             raise RuntimeError("sub-01 did not reproduce the weekend DINOv3 EEG scores")
-        return
+        return repro
     if not repro["passed"]:
         raise RuntimeError("sub-01 did not reproduce the weekend DINOv3 EEG scores")
 
-    match = _choose_matched_k(
-        pulses, sub01_train_avg, window, fit_idx, val_idx, config, config["round1"]["match_tolerance"]
-    )
+    cached_match = checkpoint_store.load("matched_trim")
+    if cached_match is not None:
+        match = cached_match
+        checkpoint_store.mark_resumed(
+            "matched_trim",
+            progress_summary=f"target={match['target_val_eeg_r']:.4f} span={match['matched_span']:.4f}",
+        )
+    else:
+        match = _choose_matched_k(
+            pulses,
+            train_windows["sub-01"],
+            fit_idx,
+            val_idx,
+            config,
+            config["round1"]["match_tolerance"],
+            device=ridge_device,
+        )
+        checkpoint_store.save(
+            "matched_trim",
+            match,
+            progress_summary=f"target={match['target_val_eeg_r']:.4f} span={match['matched_span']:.4f}",
+        )
+
     matched_pulses = {}
     for name, (train_p, test_p) in pulses.items():
         k = int(match["chosen"][name]["k"])
         matched_pulses[name] = trim_pulses(train_p, test_p, fit_idx, k)
     matched_records = _run_dish_grid(config, matched_pulses, "matched", spike_dir)
 
-    ceilings = {}
-    score_table = []
-    per_subject = {}
     settings = {
         "full": (pulses, full_records),
         "matched": (matched_pulses, matched_records),
     }
-
-    loaded_subjects = list(loaded)
-    for subject, pack in loaded.items():
-        train_avg, test_avg, ceiling = _subject_block(pack, window, config["round1"])
-        ceilings[subject] = ceiling
-        per_subject[subject] = {}
-        for setting, (pulse_map, records) in settings.items():
-            per_subject[subject][setting] = {}
-            for encoder in ENCODERS:
-                no_dish, alpha, train_x, test_x = _score_no_dish(
-                    pulse_map[encoder][0],
-                    pulse_map[encoder][1],
-                    train_avg,
-                    test_avg,
-                    window,
-                    fit_idx,
-                    val_idx,
-                    config,
-                )
-                on_rows = dish_rows_for(records, encoder, "connections_on", train_avg, test_avg)
-                off_rows = dish_rows_for(records, encoder, "connections_off", train_avg, test_avg)
-                dish_mean = float(np.mean([row["eeg_r"] for row in on_rows]))
-                kept = dish_mean / no_dish if no_dish else None
-                shuffled_idx = np.random.default_rng(0).permutation(len(train_x))
-                shuffled = eeg_score(
-                    train_x[shuffled_idx],
-                    test_x,
-                    train_avg,
-                    test_avg,
-                    window,
-                    alpha,
-                    int(config["seed"]),
-                )
-                block = {
-                    "no_dish_eeg_r": no_dish,
-                    "no_dish_alpha": alpha,
-                    "dish_eeg_r": dish_mean,
-                    "dish_rows": on_rows,
-                    "connections_off_rows": off_rows,
-                    "connections_off_eeg_r": float(np.mean([row["eeg_r"] for row in off_rows])),
-                    "kept_fraction": kept,
-                    "shuffled_eeg_r": shuffled,
-                    "no_dish_over_ceiling": _normalized(no_dish, ceiling["ceiling"]),
-                    "dish_over_ceiling": _normalized(dish_mean, ceiling["ceiling"]),
-                }
-                per_subject[subject][setting][encoder] = block
-                score_table.append(
-                    {
-                        "setting": setting,
-                        "subject": subject,
-                        "encoder": encoder,
-                        "no_dish_eeg_r": no_dish,
-                        "dish_eeg_r": dish_mean,
-                        "kept_fraction": kept,
-                        "no_dish_over_ceiling": block["no_dish_over_ceiling"],
-                        "dish_over_ceiling": block["dish_over_ceiling"],
-                    }
-                )
-
-    def subject_average(setting, encoder, key):
-        values = [per_subject[subject][setting][encoder][key] for subject in loaded_subjects]
-        return float(np.mean(values))
-
-    # Average-response and leave-one-out use the mean of loaded subjects.
-    avg_train = np.mean([averaged_eeg(loaded[s]["train"]) for s in loaded_subjects], axis=0)
-    avg_test = np.mean([averaged_eeg(loaded[s]["test"]) for s in loaded_subjects], axis=0)
-    average_scores = {}
-    loso = {}
-    for setting, (pulse_map, records) in settings.items():
-        average_scores[setting] = {}
-        loso[setting] = {}
-        for encoder in ENCODERS:
-            no_dish, _, _, _ = _score_no_dish(
-                pulse_map[encoder][0], pulse_map[encoder][1], avg_train, avg_test, window, fit_idx, val_idx, config
-            )
-            on_rows = dish_rows_for(records, encoder, "connections_on", avg_train, avg_test)
-            average_scores[setting][encoder] = {
-                "no_dish_eeg_r": no_dish,
-                "dish_eeg_r": float(np.mean([row["eeg_r"] for row in on_rows])),
-                "dish_rows": on_rows,
-            }
-        for held in loaded_subjects:
-            others = [s for s in loaded_subjects if s != held]
-            fit_train = np.mean([averaged_eeg(loaded[s]["train"]) for s in others], axis=0)
-            held_test = averaged_eeg(loaded[held]["test"])
-            loso[setting][held] = {}
-            for encoder in ENCODERS:
-                no_dish, _, _, _ = _score_no_dish(
-                    pulse_map[encoder][0],
-                    pulse_map[encoder][1],
-                    fit_train,
-                    held_test,
-                    window,
-                    fit_idx,
-                    val_idx,
-                    config,
-                )
-                on_rows = dish_rows_for(records, encoder, "connections_on", fit_train, held_test)
-                loso[setting][held][encoder] = {
-                    "no_dish_eeg_r": no_dish,
-                    "dish_eeg_r": float(np.mean([row["eeg_r"] for row in on_rows])),
-                }
+    per_subject, score_table, average_scores, loso = score_round1_blocks(
+        loaded_subjects=loaded_subjects,
+        train_windows=train_windows,
+        test_windows=test_windows,
+        ceilings=ceilings,
+        settings=settings,
+        fit_idx=fit_idx,
+        val_idx=val_idx,
+        config=config,
+        checkpoint_store=checkpoint_store,
+        encoders=ENCODERS,
+        device=ridge_device,
+    )
 
     need = gate_count_needed(len(loaded_subjects), int(config["round1"]["gate_subjects"]))
 
@@ -817,7 +1134,7 @@ def main() -> None:
     elapsed = time.time() - started
     summary = {
         "experiment": "round1_subjects",
-        "stage": args.stage,
+        "stage": stage,
         "window_ms": [config["eeg"]["window_start_ms"], config["eeg"]["window_end_ms"]],
         "discovered": discovered,
         "downloads": downloads,
@@ -841,9 +1158,35 @@ def main() -> None:
         "seconds": elapsed,
         "gpu_cost_usd": elapsed * float(config["adapter"]["a10_usd_per_sec"]),
     }
-    (results_dir / "round1_subjects.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    atomic_write_json(results_dir / "round1_subjects.json", summary)
     _write_gate_markdown(results_dir / "GATE1.md", summary)
+    checkpoint_store.finish(
+        extra_sections=[
+            "## Gate summary",
+            "",
+            f"- Gate 1a: **{gate_1a['decision']}** ({gate_1a['n_wins']}/{len(loaded_subjects)} subjects)",
+            f"- Gate 1b: **{gate_1b['decision']}** ({gate_1b['n_wins']}/{len(loaded_subjects)} subjects)",
+        ]
+    )
     print(json.dumps({"gate_1a": gate_1a["decision"], "gate_1b": gate_1b["decision"]}, indent=2), flush=True)
+    return summary
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", default=str(ROOT / "configs" / "round1_subjects.yaml"))
+    parser.add_argument("--stage", choices=["sub01", "full"], default="full")
+    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
+    args = parser.parse_args()
+    stage_encoders = ("dino",) if args.stage == "sub01" else ENCODERS
+    run_round1(
+        config_path=args.config,
+        stage=args.stage,
+        limit=args.limit,
+        device=args.device,
+        encoders=stage_encoders,
+    )
 
 
 if __name__ == "__main__":
