@@ -671,6 +671,32 @@ def _require_round3a_data() -> dict[str, bool]:
     }
 
 
+def _require_category_benchmark_data() -> dict[str, bool]:
+    extracted = Path(VOLUME_MOUNT) / "data" / "extracted"
+    raw = Path(VOLUME_MOUNT) / "data" / "raw"
+    weights = Path(VOLUME_MOUNT) / "data" / "weights"
+    cache_dir = Path(VOLUME_MOUNT) / "data" / "cache"
+    results_dir = Path(VOLUME_MOUNT) / "results"
+    needed = [
+        extracted / "training_images",
+        raw / "image_metadata.npy",
+        weights / "dinov3_vits16_pretrain_lvd1689m-08c60483.pth",
+    ]
+    missing = [str(path) for path in needed if not path.exists()]
+    if missing:
+        raise FileNotFoundError(
+            "Modal volume is missing THINGS-EEG2 files required for the category benchmark. "
+            "Run: python3 scripts/run_modal.py upload\n"
+            + "\n".join(missing)
+        )
+    train_maps = cache_dir / "train_dinov3_vits16_mid7_pool2x4.npy"
+    pixel_cache = results_dir / "vae_cache" / "train_64.npy"
+    return {
+        "vits_maps_cached": train_maps.is_file(),
+        "pixel_64_cached": pixel_cache.is_file(),
+    }
+
+
 def _require_round3a_2x2_data() -> dict[str, bool]:
     status = _require_round3a_data()
     carry_path = Path(VOLUME_MOUNT) / "results" / "round3" / "round3a_carry.json"
@@ -1366,6 +1392,61 @@ def run_round3a_diagnostics() -> dict:
     image=image,
     gpu=str(MODAL_CFG["gpu"]),
     volumes={VOLUME_MOUNT: volume},
+    timeout=int(MODAL_CFG.get("category_benchmark_timeout_s", 3600)),
+    cpu=float(MODAL_CFG["cpu"]),
+    memory=int(MODAL_CFG.get("category_benchmark_memory_mb", 32768)),
+)
+def run_category_benchmark() -> dict:
+    import torch
+
+    from scripts.run_category_benchmark import (
+        run_category_benchmark as run_category_benchmark_script,
+    )
+
+    volume.reload()
+    _link_volume()
+    _configure_model_cache()
+    cache_status = _require_category_benchmark_data()
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available on this Modal worker")
+
+    print(
+        f"Category-recognition benchmark starting on {torch.cuda.get_device_name(0)} "
+        f"(vits_cached={cache_status['vits_maps_cached']}, "
+        f"pixel_64_cached={cache_status['pixel_64_cached']})",
+        flush=True,
+    )
+    runtime_cfg = _runtime_config("category_benchmark.yaml")
+    prev_cwd = os.getcwd()
+    try:
+        os.chdir(REMOTE_ROOT)
+        summary = run_category_benchmark_script(
+            config_path=runtime_cfg,
+            device="cuda",
+            on_checkpoint=_make_checkpoint_committer("category_benchmark"),
+        )
+    finally:
+        os.chdir(prev_cwd)
+
+    volume.commit()
+    report_path = Path(REMOTE_ROOT) / "results" / "category_benchmark" / "CATEGORY_BENCHMARK.md"
+    summary_path = Path(REMOTE_ROOT) / "results" / "category_benchmark" / "category_benchmark.json"
+    print("Category-recognition benchmark completed.", flush=True)
+    return {
+        "gpu": torch.cuda.get_device_name(0),
+        "status": summary.get("status", "completed"),
+        "completed_units": summary.get("completed_units", 0),
+        "total_units": summary.get("total_units", 0),
+        "report_written": report_path.is_file(),
+        "summary_json_written": summary_path.is_file(),
+        "output_dir": "results/category_benchmark",
+    }
+
+
+@app.function(
+    image=image,
+    gpu=str(MODAL_CFG["gpu"]),
+    volumes={VOLUME_MOUNT: volume},
     timeout=int(MODAL_CFG.get("round3_memory_timeout_s", MODAL_CFG["timeout_s"])),
     cpu=float(MODAL_CFG["cpu"]),
     memory=int(MODAL_CFG.get("round3_memory_memory_mb", MODAL_CFG["memory_mb"])),
@@ -1598,6 +1679,16 @@ def main(
             notes=[
                 f"Round 4 concentrated packaging & 8x16 is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
                 "Writes results/round4/round4_packaging.json and results/round4/ROUND4_PACKAGING.md.",
+            ],
+        )
+        return
+    if action == "category_benchmark":
+        _spawn_detached(
+            run_category_benchmark,
+            "run_category_benchmark",
+            notes=[
+                f"Category-recognition benchmark is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
+                "Writes results/category_benchmark/category_benchmark.json and results/category_benchmark/CATEGORY_BENCHMARK.md.",
             ],
         )
         return
