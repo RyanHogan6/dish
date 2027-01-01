@@ -275,9 +275,11 @@ def build_motion_clips(
     n_clips: int,
     seed: int,
 ) -> list[dict[str, Any]]:
-    if int(n_clips) % (len(DIRECTIONS) * len(FINAL_CENTERS)) != 0:
+    combo_count = len(DIRECTIONS) * len(FINAL_CENTERS)
+    if int(n_clips) % combo_count != 0:
         raise ValueError(
-            "n_clips must be divisible by 16 so direction and final quadrant stay balanced"
+            f"n_clips must be divisible by {combo_count} so direction and final "
+            f"quadrant stay balanced, got {n_clips}"
         )
     grouped = _photos_by_concept(photos)
     rng = np.random.default_rng(int(seed))

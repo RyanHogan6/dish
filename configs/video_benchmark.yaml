@@ -102,8 +102,8 @@ video_benchmark:
   n_video_frames: 4
   n_train_sequences: 280
   n_test_sequences: 120
-  n_train_clips: 280
-  n_test_clips: 120
+  n_train_clips: 288
+  n_test_clips: 128
   gaps_ms: [0, 20]
   canvas_size: 224
   object_size: 72

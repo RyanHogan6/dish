@@ -66,6 +66,12 @@ def test_config_uses_things_eeg2_and_continuous_pulses():
     assert float(CONFIG["dish"]["pulse_amplitude"]) == 36.0
     names = [row["name"] for row in condition_specs(CONFIG)]
     assert names == ["connections_off", "scale_0.25", "scale_0.50", "scale_1.00"]
+    n_train_clips = int(CONFIG["video_benchmark"]["n_train_clips"])
+    n_test_clips = int(CONFIG["video_benchmark"]["n_test_clips"])
+    assert n_train_clips == 288
+    assert n_test_clips == 128
+    assert n_train_clips % 16 == 0
+    assert n_test_clips % 16 == 0
     source = (ROOT / "scripts" / "run_video_benchmark.py").read_text(encoding="utf-8")
     lowered = source.lower()
     assert "mnist" not in lowered
@@ -127,6 +133,29 @@ def test_motion_final_frames_are_balanced_across_directions():
     assert balance["chance_from_final_frame"] == 0.25
     for quad_counts in balance["per_quadrant"].values():
         assert set(quad_counts.values()) == {4}
+
+    train_clips = build_motion_clips(
+        split["train_photos"],
+        concepts,
+        n_clips=int(CONFIG["video_benchmark"]["n_train_clips"]),
+        seed=8,
+    )
+    test_clips = build_motion_clips(
+        split["test_photos"],
+        concepts,
+        n_clips=int(CONFIG["video_benchmark"]["n_test_clips"]),
+        seed=9,
+    )
+    train_balance = final_frame_direction_balance(train_clips)
+    test_balance = final_frame_direction_balance(test_clips)
+    assert train_balance["balanced"] is True
+    assert test_balance["balanced"] is True
+    assert set(train_balance["direction_totals"].values()) == {72}
+    assert set(test_balance["direction_totals"].values()) == {32}
+    with pytest.raises(ValueError, match="divisible by 16"):
+        build_motion_clips(split["train_photos"], concepts, n_clips=280, seed=10)
+    with pytest.raises(ValueError, match="divisible by 16"):
+        build_motion_clips(split["test_photos"], concepts, n_clips=120, seed=11)
 
     photo = Image.new("RGB", (96, 96), (200, 40, 40))
     finals = []
