@@ -27,3 +27,11 @@ are in the repository and are shown below.
 ## Figure 4. Side-to-side carry
 
 ![Validation recovery against distance from left-quarter stimulation](figures/side-carry.png)
+
+## Figure 5. Packaging control
+
+![Ten-subject after-dish EEG recovery and kept fraction for the k=64 packaging control](figures/packaging-2x2.png)
+
+## Figure 6. Round 4 packaging
+
+![Ten-subject after-dish EEG recovery for Round 4 ViT packaging conditions](figures/round4-packaging.png)
