@@ -1,7 +1,8 @@
-# Paper comparisons against published THINGS-EEG2 and DAVIS numbers.
+# Paper comparisons against published THINGS-EEG2, DAVIS, and DishBrain numbers.
 # Looks only at local data. Does not download. Does not launch Modal.
 # PCA, scalers, and ridge readouts fit on training photographs or DAVIS
-# training sequences only. The N=16384 video-scaling run stays separate.
+# training sequences only. Kagan Pong uses the simulated dish only.
+# The N=16384 video-scaling run stays separate.
 
 seed: 0
 
@@ -130,3 +131,16 @@ paper_comparisons:
   davis_image_set: 480p
   davis_mask_size: 32
   a10_usd_per_sec: 0.000275
+
+kagan_pong:
+  living_cells: false
+  sensory_pads: [0, 1, 2, 3, 4, 5, 6, 7]
+  session_steps: 240
+  t1_steps: 60
+  dish_steps_per_tick: 8
+  feedback_steps: 4
+  paddle_height: 0.22
+  paddle_speed: 0.04
+  ball_speed: 0.035
+  noise_seed: 11
+

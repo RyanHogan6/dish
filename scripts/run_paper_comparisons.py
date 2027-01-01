@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Score published paper metrics on local THINGS-EEG2 or DAVIS data.
 
+Kagan Pong runs on the simulated dish and needs no dataset.
 Does not download. Does not launch Modal. Does not touch the N=16384
 video-scaling run.
 """
@@ -21,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 from src.checkpoint import atomic_write_json, atomic_write_text
 from src.config import load_config, resolve_path
 from src.data.things_eeg2 import load_things_eeg2
+from src.kagan_pong import run_kagan_comparison
 from src.paper_comparisons import (
     davis_paths_ready,
     guard_no_standins,
@@ -223,10 +225,7 @@ def main() -> int:
     status = local_data_status(config)
     payload = {
         "data": status,
-        "kagan": {
-            "status": "needs_new_protocol",
-            "detail": "DishBrain Pong needs a closed-loop game, not THINGS-EEG2 or DAVIS.",
-        },
+        "kagan": run_kagan_comparison(config),
         "download": False,
         "launch_modal": False,
     }

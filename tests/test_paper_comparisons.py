@@ -12,6 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.config import load_config
+from src.kagan_pong import (
+    PongGame,
+    paddle_step,
+    play_session,
+    run_kagan_comparison,
+    sensory_rates,
+)
+from src.network import build_network
 from src.paper_comparisons import (
     copy_first_mask_baseline,
     fit_mask_readout,
@@ -151,3 +159,73 @@ def test_gifford_and_song_and_li_and_davis_entry_points_exist():
     assert hasattr(paper_comparisons, "score_song")
     assert hasattr(paper_comparisons, "score_li")
     assert hasattr(paper_comparisons, "score_davis_copy_baseline")
+
+
+def _short_pong_config():
+    config = load_config(ROOT / "configs" / "paper_comparisons.yaml")
+    config["kagan_pong"] = dict(config["kagan_pong"])
+    config["kagan_pong"]["session_steps"] = 24
+    config["kagan_pong"]["t1_steps"] = 8
+    config["kagan_pong"]["dish_steps_per_tick"] = 2
+    config["kagan_pong"]["feedback_steps"] = 1
+    config["dish"] = dict(config["dish"])
+    config["dish"]["membrane_noise"] = False
+    return config
+
+
+def test_kagan_config_is_simulated_only():
+    assert CONFIG["kagan_pong"]["living_cells"] is False
+    assert CONFIG["kagan_pong"]["sensory_pads"] == [0, 1, 2, 3, 4, 5, 6, 7]
+    source = (ROOT / "scripts" / "run_paper_comparisons.py").read_text(encoding="utf-8")
+    assert "run_kagan_comparison" in source
+    assert "needs_new_protocol" not in source
+
+
+def test_sensory_rates_use_eight_pads():
+    rates = sensory_rates(0.5, 0.0, 64, [0, 1, 2, 3, 4, 5, 6, 7])
+    assert rates.shape == (64,)
+    assert rates[0] > rates[7]
+    assert np.all(rates[8:] == 0)
+
+
+def test_paddle_follows_motor_majority():
+    assert paddle_step(0.5, 4, 1, 0.1) > 0.5
+    assert paddle_step(0.5, 1, 4, 0.1) < 0.5
+
+
+def test_closed_loop_stepper_returns_spikes():
+    dish = build_network(CONFIG)
+    dish.begin_session(1)
+    spikes = dish.step_pads(np.zeros((1, 64), dtype=np.float32))
+    assert spikes.shape == (1, CONFIG["dish"]["grid_rows"] * CONFIG["dish"]["grid_cols"])
+
+
+def test_pong_hit_and_miss_change_rally_state():
+    game = PongGame(CONFIG, seed=0)
+    game.ball_x = 0.09
+    game.ball_y = 0.5
+    game.paddle_y = 0.5
+    game.vel_x = -0.05
+    assert game.advance_ball() == "hit"
+    game.ball_x = 0.09
+    game.ball_y = 0.0
+    game.paddle_y = 0.9
+    game.vel_x = -0.05
+    game.hits = 0
+    assert game.advance_ball() == "miss"
+
+
+def test_kagan_comparison_scores_rally_length_against_random():
+    config = _short_pong_config()
+    result = run_kagan_comparison(config)
+    assert result["status"] == "scored_simulated_pong"
+    assert result["living_cells"] is False
+    assert result["dataset"] is None
+    for key in ("scale_1.00", "connections_off", "random_paddle"):
+        assert "mean_rally_length" in result[key]
+        assert result[key]["session_steps"] == 24
+    random_session = play_session(
+        config, controller="random", recurrent=False, seed=0
+    )
+    assert random_session["controller"] == "random"
+    assert random_session["living_cells"] is False

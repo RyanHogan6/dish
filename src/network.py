@@ -215,6 +215,63 @@ class SimulatedDish:
                 counts += spikes
         return counts
 
+    def begin_session(self, batch: int = 1) -> None:
+        """Start a closed-loop session. Membrane state carries across steps."""
+        cfg = self.config
+        n = cfg.n_neurons
+        self._session_batch = int(batch)
+        self._session_v = np.full((self._session_batch, n), -65.0, dtype=F32)
+        self._session_u = (self.b * self._session_v).astype(F32)
+        self._session_i_syn = np.zeros((self._session_batch, n), dtype=F32)
+        self._session_spikes = np.zeros((self._session_batch, n), dtype=bool)
+
+    def step_pads(self, pad_rates: np.ndarray) -> np.ndarray:
+        """Advance one closed-loop step and return boolean spikes.
+
+        pad_rates: (batch, 64) intensities in [0, 1].
+        """
+        if not hasattr(self, "_session_v"):
+            raise RuntimeError("Call begin_session() before step_pads()")
+        cfg = self.config
+        stim = self.rates_to_pulses(np.asarray(pad_rates, dtype=F32))
+        if stim.shape[0] != self._session_batch:
+            raise ValueError(
+                f"Expected batch {self._session_batch}, got {stim.shape[0]}"
+            )
+        n = cfg.n_neurons
+        a, b, c, d = (x.astype(F32) for x in (self.a, self.b, self.c, self.d))
+        noise_sd = self.noise_sd.astype(F32)
+        syn_decay = F32(np.exp(-cfg.dt / cfg.tau_syn))
+        p_pulse = stim * F32(cfg.max_rate_hz * cfg.dt / 1000.0)
+        v = self._session_v
+        u = self._session_u
+        i_syn = self._session_i_syn
+        spikes = self._session_spikes
+        i_syn *= syn_decay
+        if spikes.any():
+            i_syn += spikes.astype(F32) @ self.W
+        current = i_syn + noise_sd * self._rng.standard_normal(
+            (self._session_batch, n), dtype=F32
+        )
+        pulses = self._rng.uniform(size=stim.shape) < p_pulse
+        if pulses.any():
+            current += (pulses.astype(F32) @ self.coupling) * F32(cfg.pulse_amplitude)
+        for _ in range(2):
+            v += F32(0.5) * (
+                F32(0.04) * v * v + F32(5.0) * v + F32(140.0) - u + current
+            )
+            np.minimum(v, F32(35.0), out=v)
+            u += a * (b * v - u)
+        spikes = v >= 30.0
+        if spikes.any():
+            v = np.where(spikes, c, v)
+            u += spikes * d
+        self._session_v = v
+        self._session_u = u
+        self._session_i_syn = i_syn
+        self._session_spikes = spikes
+        return spikes
+
     def transform(self, pad_rates: np.ndarray, batch_size: int) -> np.ndarray:
         n = int(pad_rates.shape[0])
         if n == 0:
