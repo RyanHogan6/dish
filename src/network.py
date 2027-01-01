@@ -36,6 +36,7 @@ class DishConfig:
     seed: int
     noise_seed: int | None = None
     recurrent: bool = True
+    recurrent_scale: float = 1.0
     membrane_noise: bool = True
     pulse_mode: str = "poisson"
     membrane_noise_scale: float = 1.0
@@ -72,6 +73,7 @@ def dish_config_from_yaml(config: dict[str, Any]) -> DishConfig:
             None if config.get("noise_seed") is None else int(config["noise_seed"])
         ),
         recurrent=bool(d.get("recurrent", True)),
+        recurrent_scale=float(d.get("recurrent_scale", 1.0)),
         membrane_noise=bool(d.get("membrane_noise", True)),
         pulse_mode=str(d.get("pulse_mode", "poisson")),
         membrane_noise_scale=float(d.get("membrane_noise_scale", 1.0)),
@@ -120,6 +122,11 @@ class SimulatedDish:
         mags = rng.uniform(0.5, 1.5, size=(n, n))
         signs = np.where(self.is_exc, config.w_exc, -config.w_inh)[:, None]
         self.W = (mask * mags * signs).astype(F32)
+        scale = float(config.recurrent_scale)
+        if not np.isfinite(scale) or scale < 0.0:
+            raise ValueError(f"recurrent_scale must be a finite value >= 0, got {scale}")
+        if scale != 1.0:
+            self.W = (self.W * F32(scale)).astype(F32)
         if not config.recurrent:
             self.W = np.zeros_like(self.W)
 
@@ -415,6 +422,222 @@ class SimulatedDish:
         if return_pulses:
             return spikes, delivered
         return spikes
+
+    def run_spatiotemporal_sequence(
+        self,
+        video_rates: np.ndarray,
+        stim_pad_indices: np.ndarray,
+        warmup_steps: int,
+        frame_steps: int,
+        gap_steps: int,
+        response_steps: int,
+        n_bins: int,
+        record_final_only: bool = True,
+        device: str = "cpu",
+    ) -> np.ndarray:
+        """Stream a multi-frame video pulse sequence continuously with no state reset.
+
+        video_rates: (batch, n_video_frames, n_pulse_frames, n_sites) in [0, 1]
+        gap_steps: silent evolution steps between consecutive video frames (no reset)
+        record_final_only: if True, returns ONLY the final video frame's stimulus bins
+            plus post-final-frame response bins: (batch, n_pulse_frames + n_bins, n_neurons).
+            If False, returns all video frames' stimulus bins plus response bins.
+        """
+        requested = str(device)
+        if requested == "auto":
+            from src.dish_cuda import cuda_available
+
+            requested = "cuda" if cuda_available() else "cpu"
+        if requested == "cuda":
+            from src.dish_cuda import run_spatiotemporal_sequence_cuda
+
+            return run_spatiotemporal_sequence_cuda(
+                self,
+                video_rates,
+                stim_pad_indices,
+                warmup_steps,
+                frame_steps,
+                gap_steps,
+                response_steps,
+                n_bins,
+                record_final_only=record_final_only,
+            )
+
+        cfg = self.config
+        stim = np.clip(np.asarray(video_rates, dtype=F32), 0.0, 1.0)
+        if stim.ndim != 4:
+            raise ValueError(
+                f"Expected (batch, video_frames, pulse_frames, sites) rates, got {stim.shape}"
+            )
+        pad_index = np.asarray(stim_pad_indices, dtype=np.int64)
+        if pad_index.ndim != 1 or pad_index.shape[0] != stim.shape[3]:
+            raise ValueError("stim_pad_indices must match the site count")
+        if np.any(pad_index < 0) or np.any(pad_index >= cfg.n_pads):
+            raise ValueError("stim_pad_indices must land on the 64-pad grid")
+        if int(warmup_steps) < 0 or int(gap_steps) < 0 or int(frame_steps) < 1:
+            raise ValueError("warmup_steps >= 0, gap_steps >= 0, frame_steps >= 1 required")
+        if int(response_steps) < 0 or int(n_bins) < 0:
+            raise ValueError("response_steps and n_bins must be non-negative")
+        if int(response_steps) > 0 and (int(n_bins) == 0 or int(response_steps) % int(n_bins) != 0):
+            raise ValueError("response_steps must be divisible by positive n_bins")
+        if int(response_steps) == 0 and int(n_bins) != 0:
+            raise ValueError("n_bins must be 0 when response_steps is 0")
+        if int(cfg.response_delay_steps) < 0:
+            raise ValueError("response_delay_steps must be non-negative")
+
+        batch, n_video_frames, n_pulse_frames, n_sites = stim.shape
+        if n_video_frames < 1 or n_pulse_frames < 1:
+            raise ValueError("n_video_frames and n_pulse_frames must be >= 1")
+
+        n = cfg.n_neurons
+        v = np.full((batch, n), -65.0, dtype=F32)
+        u = (self.b * v).astype(F32)
+        a, b, c, d = (x.astype(F32) for x in (self.a, self.b, self.c, self.d))
+        noise_sd = self.noise_sd.astype(F32)
+        i_syn = np.zeros((batch, n), dtype=F32)
+        syn_decay = F32(np.exp(-cfg.dt / cfg.tau_syn))
+        coupling = self.coupling[pad_index]
+        spikes = np.zeros((batch, n), dtype=bool)
+
+        video_frame_steps = n_pulse_frames * int(frame_steps)
+        stride = video_frame_steps + int(gap_steps)
+        stim_start = int(warmup_steps)
+        stim_end = stim_start + (n_video_frames - 1) * stride + video_frame_steps
+        delay_steps = int(cfg.response_delay_steps) if int(response_steps) > 0 else 0
+        record_response_start = stim_end + delay_steps
+        total_steps = stim_end + (delay_steps + int(response_steps) if int(response_steps) > 0 else 0)
+        response_bin_width = max(int(response_steps) // max(int(n_bins), 1), 1)
+
+        stim_bins_out = n_pulse_frames if record_final_only else (n_video_frames * n_pulse_frames)
+        binned = np.zeros((batch, stim_bins_out + int(n_bins), n), dtype=F32)
+
+        noise_scale = F32(cfg.membrane_noise_scale if cfg.membrane_noise else 0.0)
+        even_remainder = np.zeros((batch, n_sites), dtype=F32)
+        even_schedule = np.zeros((batch, int(frame_steps), n_sites), dtype=bool)
+        last_global_pframe = -1
+        fire_at = (np.arange(n_sites) * int(cfg.stagger_steps)) % int(frame_steps)
+
+        for k in range(total_steps):
+            i_syn *= syn_decay
+            if spikes.any():
+                i_syn += spikes.astype(F32) @ self.W
+            if noise_scale > 0:
+                current = i_syn + (noise_sd * noise_scale) * self._rng.standard_normal(
+                    (batch, n), dtype=F32
+                )
+            else:
+                current = i_syn
+
+            in_stim = False
+            vf = -1
+            pframe = -1
+            if stim_start <= k < stim_end:
+                rel = k - stim_start
+                vf = rel // stride
+                within = rel % stride
+                if within < video_frame_steps:
+                    in_stim = True
+                    pframe = within // int(frame_steps)
+                    step_in_frame = within % int(frame_steps)
+                    global_pframe = vf * n_pulse_frames + pframe
+                    rates_now = stim[:, vf, pframe, :]
+                    if cfg.pulse_mode == "amplitude":
+                        pulses = np.zeros((batch, n_sites), dtype=F32)
+                        pulses[:, fire_at == step_in_frame] = rates_now[:, fire_at == step_in_frame]
+                    elif cfg.pulse_mode == "even":
+                        if global_pframe != last_global_pframe:
+                            expected = rates_now * F32(
+                                cfg.max_rate_hz * int(frame_steps) * cfg.dt / 1000.0
+                            )
+                            even_remainder = even_remainder + expected
+                            n_fire = np.floor(even_remainder).astype(np.int32)
+                            even_remainder = even_remainder - n_fire.astype(F32)
+                            even_schedule = np.zeros((batch, int(frame_steps), n_sites), dtype=bool)
+                            for b_i in range(batch):
+                                for s_i in range(n_sites):
+                                    count = int(n_fire[b_i, s_i])
+                                    if count <= 0:
+                                        continue
+                                    slots = np.linspace(0, int(frame_steps) - 1, count)
+                                    even_schedule[b_i, np.rint(slots).astype(np.int32), s_i] = True
+                            last_global_pframe = global_pframe
+                        pulses = even_schedule[:, step_in_frame, :]
+                    else:
+                        p_pulse = rates_now * F32(cfg.max_rate_hz * cfg.dt / 1000.0)
+                        pulses = self._rng.uniform(size=(batch, n_sites)) < p_pulse
+                    if np.any(pulses):
+                        current = current + (pulses.astype(F32) @ coupling) * F32(
+                            cfg.pulse_amplitude
+                        )
+
+            for _ in range(2):
+                v += F32(0.5) * (
+                    F32(0.04) * v * v + F32(5.0) * v + F32(140.0) - u + current
+                )
+                np.minimum(v, F32(35.0), out=v)
+                u += a * (b * v - u)
+            spikes = v >= 30.0
+            if spikes.any():
+                v = np.where(spikes, c, v)
+                u += spikes * d
+
+            if in_stim:
+                if record_final_only:
+                    if vf == n_video_frames - 1:
+                        binned[:, pframe, :] += spikes
+                else:
+                    binned[:, vf * n_pulse_frames + pframe, :] += spikes
+            if int(response_steps) > 0 and k >= record_response_start:
+                bin_i = (k - record_response_start) // response_bin_width
+                binned[:, stim_bins_out + bin_i, :] += spikes
+
+        return binned
+
+    def transform_spatiotemporal_sequence(
+        self,
+        video_rates: np.ndarray,
+        batch_size: int,
+        stim_pad_indices: np.ndarray,
+        warmup_steps: int,
+        frame_steps: int,
+        gap_steps: int,
+        response_steps: int,
+        n_bins: int,
+        record_final_only: bool = True,
+        device: str = "cpu",
+    ) -> np.ndarray:
+        n = int(video_rates.shape[0])
+        if n == 0:
+            raise ValueError("video_rates must contain at least one clip")
+        first = self.run_spatiotemporal_sequence(
+            video_rates[:batch_size],
+            stim_pad_indices,
+            warmup_steps,
+            frame_steps,
+            gap_steps,
+            response_steps,
+            n_bins,
+            record_final_only=record_final_only,
+            device=device,
+        )
+        out = np.empty((n,) + first.shape[1:], dtype=first.dtype)
+        out[: first.shape[0]] = first
+        start = int(first.shape[0])
+        while start < n:
+            chunk = self.run_spatiotemporal_sequence(
+                video_rates[start : start + batch_size],
+                stim_pad_indices,
+                warmup_steps,
+                frame_steps,
+                gap_steps,
+                response_steps,
+                n_bins,
+                record_final_only=record_final_only,
+                device=device,
+            )
+            out[start : start + chunk.shape[0]] = chunk
+            start += int(chunk.shape[0])
+        return out
 
 
 def build_network(config: dict[str, Any]) -> SimulatedDish:
