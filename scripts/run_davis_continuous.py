@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Run the DAVIS 2017 continuous dish stream.
 
-Reads DAVIS from the desktop data folder. Does not download. EEG claims
-stay on THINGS-EEG2. Writes results/davis_continuous/.
+Desktop runs can encode local DAVIS frames. Modal runs must pass a
+precomputed feature pack and never read video files. EEG claims stay on
+THINGS-EEG2. Writes results/davis_continuous/.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from src.davis_continuous import (
     build_stream_index,
     fit_train_pulse_transform,
     labels_from_streams,
+    load_feature_pack,
     pulses_from_maps,
     run_davis_continuous_from_pulses,
 )
@@ -56,14 +58,7 @@ def _encode_streams(rows, encoder, config) -> np.ndarray:
     return maps
 
 
-def run_davis_continuous(
-    config_path: str | Path = ROOT / "configs" / "davis_continuous.yaml",
-    *,
-    device: str = "auto",
-    results_dir: str | Path | None = None,
-) -> dict:
-    config = load_config(config_path)
-    _guard(config)
+def _maps_and_labels_from_local_frames(config: dict) -> tuple[np.ndarray, np.ndarray, dict, dict]:
     n_stream = int(config["davis_continuous"]["n_stream_frames"])
     train_rows = build_stream_index(
         load_split(config, str(config["dataset"]["train_split"])), n_stream
@@ -74,9 +69,31 @@ def run_davis_continuous(
     encoder = build_encoder(config)
     train_maps = _encode_streams(train_rows, encoder, config)
     test_maps = _encode_streams(test_rows, encoder, config)
+    return train_maps, test_maps, labels_from_streams(train_rows), labels_from_streams(test_rows)
+
+
+def run_davis_continuous(
+    config_path: str | Path = ROOT / "configs" / "davis_continuous.yaml",
+    *,
+    device: str = "auto",
+    results_dir: str | Path | None = None,
+    features_dir: str | Path | None = None,
+    git_commit: str | None = None,
+) -> dict:
+    config = load_config(config_path)
+    _guard(config)
+    n_stream = int(config["davis_continuous"]["n_stream_frames"])
+    if features_dir is not None:
+        pack = load_feature_pack(Path(features_dir), config)
+        train_maps = pack["train_maps"]
+        test_maps = pack["test_maps"]
+        train_labels = pack["train_labels"]
+        test_labels = pack["test_labels"]
+    else:
+        train_maps, test_maps, train_labels, test_labels = _maps_and_labels_from_local_frames(config)
     transform = fit_train_pulse_transform(train_maps, config)
-    train_pulses = pulses_from_maps(train_maps, transform, len(train_rows), n_stream)
-    test_pulses = pulses_from_maps(test_maps, transform, len(test_rows), n_stream)
+    train_pulses = pulses_from_maps(train_maps, transform, int(train_maps.shape[0] // n_stream), n_stream)
+    test_pulses = pulses_from_maps(test_maps, transform, int(test_maps.shape[0] // n_stream), n_stream)
     out_dir = (
         Path(results_dir).resolve()
         if results_dir is not None
@@ -86,11 +103,11 @@ def run_davis_continuous(
         config,
         train_pulses=train_pulses,
         test_pulses=test_pulses,
-        train_labels=labels_from_streams(train_rows),
-        test_labels=labels_from_streams(test_rows),
+        train_labels=train_labels,
+        test_labels=test_labels,
         results_dir=out_dir,
         device=device,
-        git_commit=resolve_git_commit(None, ROOT),
+        git_commit=resolve_git_commit(git_commit, ROOT),
     )
 
 
@@ -99,8 +116,18 @@ def main() -> None:
     parser.add_argument("--config", default=str(ROOT / "configs" / "davis_continuous.yaml"))
     parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     parser.add_argument("--results-dir", default=None)
+    parser.add_argument(
+        "--features-dir",
+        default=None,
+        help="Precomputed DAVIS frame features. Required on Modal. Does not read video files.",
+    )
     args = parser.parse_args()
-    report = run_davis_continuous(args.config, device=args.device, results_dir=args.results_dir)
+    report = run_davis_continuous(
+        args.config,
+        device=args.device,
+        results_dir=args.results_dir,
+        features_dir=args.features_dir,
+    )
     print(json.dumps({"status": report["status"], "seconds": report["seconds"]}, indent=2))
 
 

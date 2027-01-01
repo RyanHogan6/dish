@@ -21,11 +21,16 @@ source .venv/bin/activate
 python scripts/download_data.py --config configs/milestone1.yaml
 ```
 
-DAVIS 2017, desktop only, after the user agrees. Do not download it in the cloud:
+DAVIS 2017, desktop only, after the user agrees. Do not download it in the cloud.
+Raw frames stay on the desktop. Encode them locally, then send only the
+feature pack to Modal:
 
 ```bash
 source .venv/bin/activate
 python scripts/download_davis.py
+python scripts/export_davis_features.py
+python scripts/run_modal.py davis_features_upload
+python scripts/run_modal.py davis_continuous
 ```
 
 DINOv3 weights must be obtained by the user from Meta after accepting the
@@ -37,7 +42,8 @@ DINOv3 license. Place
 - Use THINGS-EEG2 photos and EEG. Do not switch to MNIST, digits, or other stand-in image sets.
 - Exception: DAVIS 2017 may be used only for the continuous real-video dish experiment. EEG claims stay on THINGS-EEG2. GOT-10k and other video sets stay disallowed.
 - Fit PCA, scalers, and ridge readouts on training photographs only. For the DAVIS continuous-video experiment, fit them on DAVIS training sequences only.
-- Keep photos, EEG, caches, weights, and tokens out of git.
+- Keep photos, EEG, video frames, caches, weights, and tokens out of git.
+- Do not upload raw DAVIS frames to Modal. The continuous Modal run accepts precomputed frame features only.
 - Read Hugging Face and Modal tokens from the environment only.
 - Do not commit `data/`, `results/` dumps, `.venv`, or `third_party/`.
 - Prefer the published claims in `docs/CLAIMS.md` and `paper/dish-whitepaper.pdf`. Do not invent scores.

@@ -67,8 +67,8 @@ ridge:
   alpha_grid: [1.0, 10.0, 100.0, 1000.0, 10000.0]
 
 dish:
-  grid_rows: 16
-  grid_cols: 16
+  grid_rows: 64
+  grid_cols: 64
   n_pads: 64
   frac_exc: 0.8
   conn_lambda: 0.25

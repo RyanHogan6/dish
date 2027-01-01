@@ -14,6 +14,7 @@ round3a_timeout_s: 28800
 round3a_2x2_timeout_s: 14400
 round3_memory_timeout_s: 14400
 video_benchmark_timeout_s: 1800
+davis_continuous_timeout_s: 3600
 cpu: 4.0
 memory_mb: 16384
 round1_memory_mb: 32768
@@ -22,6 +23,7 @@ round3a_memory_mb: 32768
 round3a_2x2_memory_mb: 32768
 round3_memory_memory_mb: 16384
 video_benchmark_memory_mb: 32768
+davis_continuous_memory_mb: 32768
 encoder_batch_size: 64
 remote_root: /root/dish
 volume_mount: /vol

@@ -85,6 +85,8 @@ def main() -> None:
             "round3a_2x2",
             "round3_memory",
             "video_benchmark",
+            "davis_features_upload",
+            "davis_continuous",
             "all",
         ],
         help="upload data, pull results, or run a milestone on Modal A10",
@@ -110,7 +112,7 @@ def main() -> None:
         env["MODAL_APP_ID"] = args.app_id
     if args.app_name:
         env["MODAL_APP_NAME"] = args.app_name
-    if args.action == "video_benchmark":
+    if args.action in {"video_benchmark", "davis_continuous"}:
         try:
             sha = subprocess.check_output(
                 ["git", "rev-parse", "HEAD"],
@@ -131,7 +133,7 @@ def main() -> None:
         "--limit",
         str(args.limit),
     ]
-    if args.action in {"round1", "phase0_parity", "round2", "round3a", "round3a_2x2", "round3_memory", "video_benchmark"}:
+    if args.action in {"round1", "phase0_parity", "round2", "round3a", "round3a_2x2", "round3_memory", "video_benchmark", "davis_continuous"}:
         command.insert(2, "--detach")
     if args.full:
         command.append("--full")

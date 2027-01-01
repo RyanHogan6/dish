@@ -8,6 +8,7 @@ fit on DAVIS training sequences only.
 
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from typing import Any
 import numpy as np
 
 from src.checkpoint import atomic_write_json, atomic_write_text
+from src.config import resolve_path
 from src.data.davis2017 import DIRECTIONS, sample_frame_indices, sequence_labels
 from src.spatiotemporal import fit_site_pulse_transform
 from src.video_benchmark import (
@@ -28,8 +30,142 @@ from src.video_benchmark import (
 )
 
 
+FEATURE_PACK_FILES = ("train_maps.npy", "test_maps.npy", "manifest.json")
+FRAME_SUFFIXES = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".zip", ".mp4", ".avi", ".webm", ".mov"}
+
+
 def _dc(config: dict[str, Any]) -> dict[str, Any]:
     return config["davis_continuous"]
+
+
+def default_feature_dir(config: dict[str, Any]) -> Path:
+    return resolve_path(config, "cache_dir") / "davis_continuous"
+
+
+def n_neurons(config: dict[str, Any]) -> int:
+    dish = config["dish"]
+    return int(dish["grid_rows"]) * int(dish["grid_cols"])
+
+
+def assert_feature_pack_has_no_frames(feature_dir: Path) -> None:
+    """Refuse a feature pack that contains raw DAVIS frames or other video files."""
+    feature_dir = Path(feature_dir)
+    if not feature_dir.is_dir():
+        raise FileNotFoundError(
+            f"DAVIS feature pack is missing at {feature_dir}. "
+            "On the desktop, encode local frames with: python scripts/export_davis_features.py"
+        )
+    extras: list[str] = []
+    for path in sorted(feature_dir.rglob("*")):
+        if path.is_dir():
+            extras.append(str(path))
+            continue
+        if path.suffix.lower() in FRAME_SUFFIXES or path.name not in FEATURE_PACK_FILES:
+            extras.append(str(path))
+    if extras:
+        raise RuntimeError(
+            "DAVIS feature pack must contain only precomputed maps and labels, "
+            "not video frames or other files:\n" + "\n".join(extras)
+        )
+    missing = [name for name in FEATURE_PACK_FILES if not (feature_dir / name).is_file()]
+    if missing:
+        raise FileNotFoundError(
+            "DAVIS feature pack is incomplete. Missing: " + ", ".join(missing)
+        )
+
+
+def write_feature_pack(
+    feature_dir: Path,
+    *,
+    train_maps: np.ndarray,
+    test_maps: np.ndarray,
+    train_rows: list[dict[str, Any]],
+    test_rows: list[dict[str, Any]],
+    config: dict[str, Any],
+) -> Path:
+    feature_dir = Path(feature_dir)
+    feature_dir.mkdir(parents=True, exist_ok=True)
+    n_stream = int(_dc(config)["n_stream_frames"])
+    train_maps = np.asarray(train_maps, dtype=np.float32)
+    test_maps = np.asarray(test_maps, dtype=np.float32)
+    _validate_maps(train_maps, len(train_rows), n_stream, config, "train")
+    _validate_maps(test_maps, len(test_rows), n_stream, config, "test")
+    np.save(feature_dir / "train_maps.npy", train_maps)
+    np.save(feature_dir / "test_maps.npy", test_maps)
+    manifest = {
+        "dataset": "davis-2017",
+        "contains_frames": False,
+        "n_stream_frames": n_stream,
+        "feature": str(config["encoder"]["feature"]),
+        "mid_layer_index": int(config["encoder"]["mid_layer_index"]),
+        "pool_rows": int(config["stimulus"]["pool_rows"]),
+        "pool_cols": int(config["stimulus"]["pool_cols"]),
+        "feature_dim": int(config["encoder"]["feature_dim"]),
+        "train_names": [str(row["name"]) for row in train_rows],
+        "test_names": [str(row["name"]) for row in test_rows],
+        "train_direction": [int(row["direction"]) for row in train_rows],
+        "train_quadrant": [int(row["quadrant"]) for row in train_rows],
+        "test_direction": [int(row["direction"]) for row in test_rows],
+        "test_quadrant": [int(row["quadrant"]) for row in test_rows],
+    }
+    atomic_write_json(feature_dir / "manifest.json", manifest)
+    assert_feature_pack_has_no_frames(feature_dir)
+    return feature_dir
+
+
+def load_feature_pack(feature_dir: Path, config: dict[str, Any]) -> dict[str, Any]:
+    feature_dir = Path(feature_dir)
+    assert_feature_pack_has_no_frames(feature_dir)
+    manifest = json.loads((feature_dir / "manifest.json").read_text(encoding="utf-8"))
+    if str(manifest.get("dataset")) != "davis-2017":
+        raise RuntimeError("DAVIS feature pack must be labeled davis-2017")
+    if manifest.get("contains_frames") is not False:
+        raise RuntimeError("DAVIS feature pack must not contain frames")
+    if "frame_paths" in manifest or "paths" in manifest:
+        raise RuntimeError("DAVIS feature pack must not store frame paths")
+    n_stream = int(_dc(config)["n_stream_frames"])
+    if int(manifest["n_stream_frames"]) != n_stream:
+        raise RuntimeError(
+            f"Feature pack stream length {manifest['n_stream_frames']} != config {n_stream}"
+        )
+    train_maps = np.load(feature_dir / "train_maps.npy")
+    test_maps = np.load(feature_dir / "test_maps.npy")
+    train_names = [str(name) for name in manifest["train_names"]]
+    test_names = [str(name) for name in manifest["test_names"]]
+    _validate_maps(train_maps, len(train_names), n_stream, config, "train")
+    _validate_maps(test_maps, len(test_names), n_stream, config, "test")
+    return {
+        "train_maps": np.asarray(train_maps, dtype=np.float32),
+        "test_maps": np.asarray(test_maps, dtype=np.float32),
+        "train_labels": {
+            "direction": np.asarray(manifest["train_direction"], dtype=np.int64),
+            "quadrant": np.asarray(manifest["train_quadrant"], dtype=np.int64),
+        },
+        "test_labels": {
+            "direction": np.asarray(manifest["test_direction"], dtype=np.int64),
+            "quadrant": np.asarray(manifest["test_quadrant"], dtype=np.int64),
+        },
+        "n_train": len(train_names),
+        "n_test": len(test_names),
+        "n_stream_frames": n_stream,
+    }
+
+
+def _validate_maps(
+    maps: np.ndarray,
+    n_clips: int,
+    n_stream: int,
+    config: dict[str, Any],
+    split: str,
+) -> None:
+    expected = (
+        int(n_clips) * int(n_stream),
+        int(config["stimulus"]["pool_rows"]),
+        int(config["stimulus"]["pool_cols"]),
+        int(config["encoder"]["feature_dim"]),
+    )
+    if tuple(maps.shape) != expected:
+        raise RuntimeError(f"{split} DAVIS maps shape {tuple(maps.shape)} != {expected}")
 
 
 def build_stream_index(sequences, n_stream_frames: int) -> list[dict[str, Any]]:
@@ -161,6 +297,8 @@ def run_davis_continuous_from_pulses(
         "n_train": int(train_pulses.shape[0]),
         "n_test": int(test_pulses.shape[0]),
         "n_stream_frames": int(train_pulses.shape[1]),
+        "n_neurons": n_neurons(config),
+        "features_only": True,
         "conditions": summary,
         "seconds": float(elapsed),
         "gpu_cost_usd": float(elapsed * float(dc.get("a10_usd_per_sec", 0.000275))),
@@ -186,6 +324,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"- Dataset: `{report['dataset']}`",
         f"- Train / test clips: `{report['n_train']}` / `{report['n_test']}`",
         f"- Stream frames: `{report['n_stream_frames']}`",
+        f"- Neurons: `{report['n_neurons']}`",
+        "- Modal input: precomputed frame features only",
         f"- Git commit: `{report['git_commit']}`",
         f"- Elapsed: `{report['seconds']:.1f} s`",
         "",
@@ -205,6 +345,7 @@ def render_markdown(report: dict[str, Any]) -> str:
             "## Protocol notes",
             "",
             "- Frames are real DAVIS 2017 480p sequences.",
+            "- Encoding happens on the desktop. Modal receives precomputed frame features only.",
             "- Pulse transforms and ridge readouts are fit on DAVIS training sequences only.",
             "- The continuous main comparison never resets between frames of a clip.",
             "- This experiment does not change the THINGS-EEG2 EEG claims.",
