@@ -146,6 +146,18 @@ def test_adapter_stage1_script_avoids_standins():
     assert config["dish"]["pulse_mode"] == "amplitude"
 
 
+def test_paper_comparisons_config_uses_things_eeg2_and_stays_local():
+    config = load_config(ROOT / "configs" / "paper_comparisons.yaml")
+    assert config["dataset"]["name"] == "things-eeg2"
+    assert config["encoder"]["name"] == "dinov3"
+    assert config["paper_comparisons"]["download"] is False
+    assert config["paper_comparisons"]["launch_modal"] is False
+    source = (ROOT / "scripts" / "run_paper_comparisons.py").read_text(encoding="utf-8")
+    lowered = source.lower()
+    assert "mnist" not in lowered
+    assert "load_digits" not in lowered
+
+
 def test_modal_config_uses_a10_and_keeps_tokens_out():
     import yaml
 

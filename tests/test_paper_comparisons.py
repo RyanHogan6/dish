@@ -1,0 +1,153 @@
+"""Paper comparison metrics. Synthetic arrays only; no stand-in datasets."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.config import load_config
+from src.paper_comparisons import (
+    copy_first_mask_baseline,
+    fit_mask_readout,
+    fit_pixel_reconstructor,
+    guard_no_standins,
+    local_data_status,
+    predict_masks,
+    reconstruct_images,
+    score_davis_sequence,
+    score_gifford,
+    score_li,
+    score_song,
+)
+from src.paper_metrics import (
+    boundary_f_measure,
+    encoding_correlation_over_time,
+    jaccard_index,
+    nway_topk_accuracy,
+    pairwise_decoding_accuracy,
+    pixcorr,
+    ssim_image,
+    zero_shot_identification,
+)
+
+
+CONFIG = load_config(ROOT / "configs" / "paper_comparisons.yaml")
+
+
+def test_config_stays_local_and_on_things_eeg2():
+    guard_no_standins(CONFIG)
+    assert CONFIG["dataset"]["name"] == "things-eeg2"
+    assert CONFIG["paper_comparisons"]["download"] is False
+    assert CONFIG["paper_comparisons"]["launch_modal"] is False
+    assert CONFIG["dish"]["n_pads"] == 64
+    source = (ROOT / "scripts" / "run_paper_comparisons.py").read_text(encoding="utf-8")
+    lowered = source.lower()
+    assert "mnist" not in lowered
+    assert "load_digits" not in lowered
+    assert "download_data" not in lowered
+    assert "run_modal" not in lowered
+
+
+def test_local_status_does_not_download():
+    status = local_data_status(CONFIG)
+    assert status["download"] is False
+    assert status["launch_modal"] is False
+    assert "things_eeg2_ready" in status
+    assert "davis_ready" in status
+
+
+def test_gifford_encoding_is_perfect_when_prediction_matches():
+    rng = np.random.default_rng(0)
+    actual = rng.normal(size=(12, 3, 5))
+    scores = encoding_correlation_over_time(actual, actual)
+    assert scores.shape == (5,)
+    assert np.allclose(scores, 1.0)
+
+
+def test_pairwise_and_zero_shot_recover_identity():
+    rng = np.random.default_rng(1)
+    recorded = rng.normal(size=(6, 8))
+    predicted = recorded + 0.01 * rng.normal(size=recorded.shape)
+    pairwise = pairwise_decoding_accuracy(recorded, predicted, max_pairs=0, seed=0)
+    identified = zero_shot_identification(recorded, predicted)
+    assert pairwise > 0.8
+    assert identified == 1.0
+
+
+def test_song_topk_and_chance():
+    gallery = np.eye(5, dtype=np.float64)
+    scores = nway_topk_accuracy(gallery, gallery, ks=(1, 5))
+    assert scores["top1"] == 1.0
+    assert scores["top5"] == 1.0
+    assert scores["chance_top1"] == pytest.approx(0.2)
+
+
+def test_pixcorr_and_ssim_are_one_for_identical_images():
+    image = np.linspace(0.0, 1.0, 64, dtype=np.float64).reshape(8, 8)
+    assert pixcorr(image, image) == pytest.approx(1.0)
+    assert ssim_image(image, image) == pytest.approx(1.0, abs=1e-6)
+
+
+def test_davis_j_and_f_are_one_for_identical_masks():
+    mask = np.zeros((16, 16), dtype=bool)
+    mask[4:12, 4:12] = True
+    assert jaccard_index(mask, mask) == 1.0
+    assert boundary_f_measure(mask, mask) == 1.0
+    shifted = np.zeros_like(mask)
+    shifted[5:13, 5:13] = True
+    assert jaccard_index(mask, shifted) < 1.0
+
+
+def test_copy_first_mask_uses_given_first_frame():
+    masks = []
+    for offset in range(3):
+        mask = np.zeros((12, 12), dtype=bool)
+        mask[2 + offset : 6 + offset, 2:6] = True
+        masks.append(mask)
+    pred = copy_first_mask_baseline(masks)
+    scores = score_davis_sequence(masks, pred)
+    assert scores["n_frames"] == 2
+    assert 0.0 <= scores["J_and_F"] <= 1.0
+
+
+def test_train_only_readouts_fit_training_rows():
+    rng = np.random.default_rng(2)
+    train_x = rng.normal(size=(20, 6))
+    test_x = rng.normal(size=(5, 6))
+    times = np.linspace(0.0, 0.99, 10)
+    train_eeg = rng.normal(size=(20, 2, 3, 10))
+    test_eeg = rng.normal(size=(5, 2, 3, 10))
+    gifford = score_gifford(train_x, train_eeg, test_x, test_eeg, times, CONFIG)
+    assert gifford["fit_split"] == "train"
+    gallery_train = rng.normal(size=(20, 4))
+    gallery_test = rng.normal(size=(5, 4))
+    song = score_song(train_x, gallery_train, test_x, gallery_test, CONFIG)
+    assert song["fit_split"] == "train"
+    assert song["n_way"] == 5
+    train_images = rng.random(size=(20, 8, 8))
+    test_images = rng.random(size=(5, 8, 8))
+    li = score_li(train_x, train_images, test_x, test_images, CONFIG)
+    assert li["fit_split"] == "train"
+    bundle = fit_pixel_reconstructor(train_x, train_images, CONFIG)
+    reconstructed = reconstruct_images(bundle, test_x)
+    assert reconstructed.shape == test_images.shape
+    masks = (rng.random(size=(20, 4, 4)) > 0.5).astype(np.float64)
+    readout = fit_mask_readout(train_x, masks, CONFIG)
+    predicted = predict_masks(readout, test_x)
+    assert predicted.shape == (5, 4, 4)
+    assert readout["fit_split"] == "train"
+
+
+def test_gifford_and_song_and_li_and_davis_entry_points_exist():
+    from src import paper_comparisons
+
+    assert hasattr(paper_comparisons, "score_gifford")
+    assert hasattr(paper_comparisons, "score_song")
+    assert hasattr(paper_comparisons, "score_li")
+    assert hasattr(paper_comparisons, "score_davis_copy_baseline")

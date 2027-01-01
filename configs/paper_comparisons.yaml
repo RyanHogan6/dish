@@ -1,0 +1,132 @@
+# Paper comparisons against published THINGS-EEG2 and DAVIS numbers.
+# Looks only at local data. Does not download. Does not launch Modal.
+# PCA, scalers, and ridge readouts fit on training photographs or DAVIS
+# training sequences only. The N=16384 video-scaling run stays separate.
+
+seed: 0
+
+paths:
+  project_root: .
+  data_dir: data
+  raw_dir: data/raw
+  extracted_dir: data/extracted
+  cache_dir: data/cache
+  results_dir: results
+  figures_dir: results/figures
+  davis_dir: data/davis/DAVIS
+
+dataset:
+  name: things-eeg2
+  subject: sub-01
+  n_channels: 17
+  n_train_images: 16540
+  n_test_images: 200
+  n_train_concepts: 1654
+  n_test_concepts: 200
+  images_per_train_concept: 10
+  train_repeats: 4
+  test_repeats: 80
+  n_timepoints: 100
+  sampling_hz: 100
+  training_images_dirname: training_images
+  test_images_dirname: test_images
+  metadata_filename: image_metadata.npy
+  license_filename: LICENSE.txt
+  eeg_zip_filename: sub-01.zip
+  eeg_train_filename: preprocessed_eeg_training.npy
+  eeg_test_filename: preprocessed_eeg_test.npy
+  forbidden_standins:
+    - mnist
+    - digits
+    - sklearn.datasets
+
+encoder:
+  name: dinov3
+  model_id: dinov3_vits16_pretrain_lvd1689m
+  hub_name: dinov3_vits16
+  repo_dir: third_party/dinov3
+  checkpoint_filename: dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  checkpoint_path: data/weights/dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  checkpoint_env_var: DINOV3_CHECKPOINT
+  feature: mid_patch_tokens
+  feature_dim: 384
+  mid_layer_index: 7
+  image_size: 224
+  batch_size: 64
+  device: auto
+  cache_filename: dinov3_vits16_mid7_pool2x4.npy
+  token_env_vars:
+    - HF_TOKEN
+    - HUGGING_FACE_HUB_TOKEN
+
+image_features:
+  pca_dim: 64
+  scale_min: 0.0
+  scale_max: 1.0
+
+eeg:
+  window_start_ms: 70
+  window_end_ms: 200
+  gifford_peak_ms: 110
+  pca_dim: 64
+  time_unit_seconds_if_max_abs_below: 10.0
+
+stimulus:
+  n_sites: 8
+  n_frames: 8
+  pool_rows: 2
+  pool_cols: 4
+  stim_pad_indices: [9, 12, 14, 17, 41, 44, 46, 49]
+
+ridge:
+  alpha: 100.0
+  fit_intercept: true
+
+dish:
+  grid_rows: 16
+  grid_cols: 16
+  n_pads: 64
+  frac_exc: 0.8
+  conn_lambda: 0.25
+  mean_in_degree: 24
+  w_exc: 1.6
+  w_inh: 4.0
+  tau_syn: 5.0
+  noise_exc: 1.2
+  noise_inh: 0.8
+  dt: 1.0
+  n_steps: 40
+  warmup_steps: 40
+  max_rate_hz: 80
+  pulse_amplitude: 36.0
+  pad_spread: 0.18
+  batch_size: 256
+  frame_steps: 20
+  response_steps: 100
+  n_bins: 5
+  recurrent: true
+  recurrent_scale: 1.0
+  membrane_noise: true
+  pulse_mode: amplitude
+  membrane_noise_scale: 1.0
+  stagger_steps: 0
+  response_delay_steps: 0
+  record_mode: both
+
+paper_comparisons:
+  download: false
+  launch_modal: false
+  run_dish: false
+  conditions:
+    - no_dish
+    - connections_off
+    - scale_1.00
+  reconstruction_size: 32
+  reconstruction_pca_dim: 64
+  song_top_k: [1, 5]
+  gifford_feature_count: 300
+  pairwise_max_pairs: 0
+  davis_split: val
+  davis_image_set: 480p
+  davis_mask_size: 32
+  a10_usd_per_sec: 0.000275
