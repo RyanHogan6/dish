@@ -1,0 +1,113 @@
+# Continuous real-video dish experiment on DAVIS 2017 only.
+# EEG claims stay on THINGS-EEG2. Dish state carries across the sampled clip.
+# PCA, pulse transforms, scalers, and ridge readouts are fit on DAVIS train sequences only.
+
+seed: 0
+
+paths:
+  project_root: .
+  data_dir: data
+  raw_dir: data/raw
+  extracted_dir: data/extracted
+  cache_dir: data/cache
+  results_dir: results
+  figures_dir: results/figures
+  davis_dir: data/davis
+
+dataset:
+  name: davis-2017
+  resolution: 480p
+  year: "2017"
+  train_split: train
+  test_split: val
+  zip_name: DAVIS-2017-trainval-480p.zip
+  zip_url: https://data.vision.ee.ethz.ch/csergi/share/davis/DAVIS-2017-trainval-480p.zip
+  zip_bytes: 832766765
+  forbidden_standins:
+    - mnist
+    - digits
+    - sklearn.datasets
+    - got-10k
+    - kinetics
+    - ucf101
+
+encoder:
+  name: dinov3
+  model_id: dinov3_vits16_pretrain_lvd1689m
+  hub_name: dinov3_vits16
+  repo_dir: third_party/dinov3
+  checkpoint_filename: dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  checkpoint_path: data/weights/dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  checkpoint_env_var: DINOV3_CHECKPOINT
+  feature: mid_patch_tokens
+  feature_dim: 384
+  mid_layer_index: 7
+  image_size: 224
+  batch_size: 64
+  device: auto
+  token_env_vars:
+    - HF_TOKEN
+    - HUGGING_FACE_HUB_TOKEN
+
+image_features:
+  pca_dim: 64
+  scale_min: 0.0
+  scale_max: 1.0
+
+stimulus:
+  n_sites: 8
+  n_frames: 8
+  pool_rows: 2
+  pool_cols: 4
+  stim_pad_indices: [9, 12, 14, 17, 41, 44, 46, 49]
+
+ridge:
+  alpha: 100.0
+  fit_intercept: true
+  alpha_grid: [1.0, 10.0, 100.0, 1000.0, 10000.0]
+
+dish:
+  grid_rows: 64
+  grid_cols: 64
+  n_pads: 64
+  frac_exc: 0.8
+  conn_lambda: 0.25
+  mean_in_degree: 24
+  w_exc: 1.6
+  w_inh: 4.0
+  tau_syn: 5.0
+  noise_exc: 1.2
+  noise_inh: 0.8
+  dt: 1.0
+  n_steps: 40
+  warmup_steps: 40
+  max_rate_hz: 80
+  pulse_amplitude: 36.0
+  pad_spread: 0.18
+  batch_size: 32
+  frame_steps: 20
+  response_steps: 100
+  n_bins: 5
+  recurrent: true
+  recurrent_scale: 1.0
+  membrane_noise: true
+  pulse_mode: amplitude
+  membrane_noise_scale: 1.0
+  stagger_steps: 0
+  response_delay_steps: 0
+  record_mode: both
+
+davis_continuous:
+  n_stream_frames: 16
+  wiring_seeds: [0, 1, 2]
+  noise_seed: 11
+  cv_folds: 5
+  a10_usd_per_sec: 0.000275
+  conditions:
+    - name: connections_off
+      recurrent: false
+      recurrent_scale: 0.0
+    - name: scale_0.50
+      recurrent: true
+      recurrent_scale: 0.50
+  reset_conditions: [connections_off, scale_0.50]
