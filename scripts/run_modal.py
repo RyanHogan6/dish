@@ -84,6 +84,7 @@ def main() -> None:
             "round3a",
             "round3a_2x2",
             "round3_memory",
+            "round4_packaging",
             "all",
         ],
         help="upload data, pull results, or run a milestone on Modal A10",
@@ -119,7 +120,15 @@ def main() -> None:
         "--limit",
         str(args.limit),
     ]
-    if args.action in {"round1", "phase0_parity", "round2", "round3a", "round3a_2x2", "round3_memory"}:
+    if args.action in {
+        "round1",
+        "phase0_parity",
+        "round2",
+        "round3a",
+        "round3a_2x2",
+        "round3_memory",
+        "round4_packaging",
+    }:
         command.insert(2, "--detach")
     if args.full:
         command.append("--full")
