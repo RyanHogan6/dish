@@ -1350,12 +1350,93 @@ def run_round3_memory() -> dict:
     }
 
 
+def _require_video_benchmark_data() -> dict[str, bool]:
+    _require_remote_data()
+    cache_dir = Path(VOLUME_MOUNT) / "data" / "cache"
+    train_maps = cache_dir / "train_dinov3_vits16_mid7_pool2x4.npy"
+    return {
+        "train_maps_cached": train_maps.is_file(),
+    }
+
+
+@app.function(
+    image=image,
+    gpu=str(MODAL_CFG["gpu"]),
+    volumes={VOLUME_MOUNT: volume},
+    timeout=int(MODAL_CFG.get("video_benchmark_timeout_s", 3600)),
+    cpu=float(MODAL_CFG["cpu"]),
+    memory=int(MODAL_CFG.get("video_benchmark_memory_mb", 32768)),
+)
+def run_video_benchmark(git_commit: str = "") -> dict:
+    import torch
+
+    from scripts.run_video_benchmark import run_video_benchmark as run_video_benchmark_script
+
+    volume.reload()
+    _link_volume()
+    _configure_model_cache()
+    cache_status = _require_video_benchmark_data()
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available on this Modal worker")
+
+    sha = str(git_commit or os.environ.get("DISH_GIT_COMMIT", "")).strip()
+    if sha:
+        os.environ["DISH_GIT_COMMIT"] = sha
+
+    print(
+        f"Video benchmark starting on {torch.cuda.get_device_name(0)} "
+        f"(cached DINOv3 mid7 maps: train={cache_status['train_maps_cached']}; "
+        f"git={sha or 'unknown'})",
+        flush=True,
+    )
+    runtime_cfg = _runtime_config("video_benchmark.yaml")
+    prev_cwd = os.getcwd()
+    try:
+        os.chdir(REMOTE_ROOT)
+        report = run_video_benchmark_script(
+            config_path=runtime_cfg,
+            device="cuda",
+            on_checkpoint=_make_checkpoint_committer("video_benchmark"),
+        )
+    finally:
+        os.chdir(prev_cwd)
+
+    volume.commit()
+    md_path = Path(REMOTE_ROOT) / "results" / "video_benchmark" / "VIDEO_BENCHMARK.md"
+    json_path = Path(REMOTE_ROOT) / "results" / "video_benchmark" / "video_benchmark.json"
+    print("Video benchmark completed.", flush=True)
+    return {
+        "gpu": torch.cuda.get_device_name(0),
+        "status": report.get("status", "completed"),
+        "seconds": report.get("seconds"),
+        "gpu_cost_usd": report.get("gpu_cost_usd"),
+        "md_written": md_path.is_file(),
+        "json_written": json_path.is_file(),
+    }
+
+
+def _local_git_commit() -> str:
+    env = os.environ.get("DISH_GIT_COMMIT", "").strip()
+    if env:
+        return env
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"],
+            cwd=ROOT,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+    except Exception:
+        return ""
+
+
 def _spawn_detached(
     modal_fn: Any,
     fn_name: str,
     notes: Sequence[str] = (),
+    spawn_args: Sequence[Any] = (),
 ) -> dict[str, Any]:
-    call = modal_fn.spawn()
+    call = modal_fn.spawn(*spawn_args)
     call_id = getattr(call, "object_id", None) or getattr(call, "function_call_id", "")
     app_id = getattr(app, "app_id", None) or MODAL_CFG.get("app_id", "")
     payload = {
@@ -1452,6 +1533,19 @@ def main(
                 f"Round 3b memory curve is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
                 "Round 3c will not start from this job.",
             ],
+        )
+        return
+    if action == "video_benchmark":
+        sha = _local_git_commit()
+        _spawn_detached(
+            run_video_benchmark,
+            "run_video_benchmark",
+            notes=[
+                f"Video memory and motion benchmark is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
+                "Writes results/video_benchmark/VIDEO_BENCHMARK.md and results/video_benchmark/video_benchmark.json.",
+                f"Git commit stamp: {sha or 'unknown'}",
+            ],
+            spawn_args=(sha,),
         )
         return
     if action == "smoke":

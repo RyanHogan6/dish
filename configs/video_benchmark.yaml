@@ -1,0 +1,161 @@
+# Multi-frame video memory and motion-tracking benchmark on real THINGS-EEG2 photos.
+# The dish streams every clip continuously: membrane and synaptic state are never
+# reset between video frames. PCA, pulse transforms, scalers, and ridge readouts
+# are fit on training clips/photos only.
+
+seed: 0
+
+paths:
+  project_root: .
+  data_dir: data
+  raw_dir: data/raw
+  extracted_dir: data/extracted
+  cache_dir: data/cache
+  results_dir: results
+  figures_dir: results/figures
+
+dataset:
+  name: things-eeg2
+  n_train_images: 16540
+  n_test_images: 200
+  n_train_concepts: 1654
+  n_test_concepts: 200
+  training_images_dirname: training_images
+  test_images_dirname: test_images
+  metadata_filename: image_metadata.npy
+  forbidden_standins:
+    - mnist
+    - digits
+    - sklearn.datasets
+
+encoder:
+  name: dinov3
+  model_id: dinov3_vits16_pretrain_lvd1689m
+  hub_name: dinov3_vits16
+  repo_dir: third_party/dinov3
+  checkpoint_filename: dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  checkpoint_path: data/weights/dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  checkpoint_env_var: DINOV3_CHECKPOINT
+  feature: mid_patch_tokens
+  feature_dim: 384
+  mid_layer_index: 7
+  image_size: 224
+  batch_size: 64
+  device: auto
+  cache_filename: dinov3_vits16_mid7_pool2x4.npy
+  token_env_vars:
+    - HF_TOKEN
+    - HUGGING_FACE_HUB_TOKEN
+
+image_features:
+  pca_dim: 64
+  scale_min: 0.0
+  scale_max: 1.0
+
+stimulus:
+  n_sites: 8
+  n_frames: 8
+  pool_rows: 2
+  pool_cols: 4
+  stim_pad_indices: [9, 12, 14, 17, 41, 44, 46, 49]
+
+ridge:
+  alpha: 100.0
+  fit_intercept: true
+  alpha_grid: [1.0, 10.0, 100.0, 1000.0, 10000.0]
+
+dish:
+  grid_rows: 16
+  grid_cols: 16
+  n_pads: 64
+  frac_exc: 0.8
+  conn_lambda: 0.25
+  mean_in_degree: 24
+  w_exc: 1.6
+  w_inh: 4.0
+  tau_syn: 5.0
+  noise_exc: 1.2
+  noise_inh: 0.8
+  dt: 1.0
+  n_steps: 40
+  warmup_steps: 40
+  max_rate_hz: 80
+  pulse_amplitude: 36.0
+  pad_spread: 0.18
+  batch_size: 256
+  frame_steps: 20
+  response_steps: 100
+  n_bins: 5
+  recurrent: true
+  recurrent_scale: 1.0
+  membrane_noise: true
+  pulse_mode: amplitude
+  membrane_noise_scale: 1.0
+  stagger_steps: 0
+  response_delay_steps: 0
+  record_mode: both
+
+video_benchmark:
+  n_concepts: 10
+  n_train_photos_per_concept: 7
+  n_test_photos_per_concept: 3
+  n_video_frames: 4
+  n_train_sequences: 280
+  n_test_sequences: 120
+  n_train_clips: 288
+  n_test_clips: 128
+  gaps_ms: [0, 20]
+  canvas_size: 224
+  object_size: 72
+  step_px: 18
+  canvas_rgb: [128, 128, 128]
+  wiring_seeds: [0, 1, 2]
+  noise_seed: 11
+  cv_folds: 5
+  include_pixel_pca: true
+  a10_usd_per_sec: 0.000275
+  conditions:
+    - name: connections_off
+      recurrent: false
+      recurrent_scale: 0.0
+    - name: scale_0.25
+      recurrent: true
+      recurrent_scale: 0.25
+    - name: scale_0.50
+      recurrent: true
+      recurrent_scale: 0.50
+    - name: scale_0.60
+      recurrent: true
+      recurrent_scale: 0.60
+    - name: scale_0.70
+      recurrent: true
+      recurrent_scale: 0.70
+    - name: scale_0.80
+      recurrent: true
+      recurrent_scale: 0.80
+    - name: scale_0.90
+      recurrent: true
+      recurrent_scale: 0.90
+    - name: scale_1.00
+      recurrent: true
+      recurrent_scale: 1.00
+  # Original 160 ms / tau_syn=5 Task A block, kept as a bridge to the first run.
+  bridge_conditions: [connections_off, scale_0.50, scale_1.00]
+  bridge_gaps_ms: [0, 20]
+  # Gap-20 stays on the bridge conditions only, to keep the re-run inside budget.
+  mid_scale_gaps_ms: [0]
+  reset_conditions: [connections_off, scale_0.50]
+  reset_task_a_gaps_ms: [0]
+  timing_arm:
+    enabled: true
+    frame_steps: 10
+    tau_syn: 20.0
+    gaps_ms: [0]
+  firing_match:
+    enabled: true
+    source_condition: scale_1.00
+    name: scale_1.00_firematch
+    tolerance: 0.15
+    calibration_clips: 32
+    max_iters: 8
+    amp_min: 4.0

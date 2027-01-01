@@ -175,3 +175,54 @@ class DinoV3Encoder(ImageEncoder):
         if stacked.shape != expected:
             raise ValueError(f"DINOv3 patch maps shape {stacked.shape} != {expected}")
         return stacked
+
+    def encode_mid_patch_maps_from_images(
+        self,
+        images: list[Image.Image],
+        layer_index: int,
+        pool_rows: int,
+        pool_cols: int,
+    ) -> np.ndarray:
+        """Encode in-memory PIL images to pooled mid-layer spatial patch maps.
+
+        Shape: (n_images, pool_rows, pool_cols, channels).
+        """
+        if not images:
+            raise ValueError("images must be non-empty")
+        torch = self._torch
+        maps: list[np.ndarray] = []
+        channels: int | None = None
+        with torch.inference_mode():
+            for start in range(0, len(images), self.batch_size):
+                batch_imgs = images[start : start + self.batch_size]
+                tensors = [self._transform(img.convert("RGB")) for img in batch_imgs]
+                batch = torch.stack(tensors, dim=0).to(self.device)
+                layers = self.model.get_intermediate_layers(
+                    batch,
+                    n=[int(layer_index)],
+                    reshape=True,
+                    return_class_token=False,
+                    norm=True,
+                )
+                grid = layers[0]
+                if grid.ndim != 4:
+                    raise ValueError(
+                        f"Expected 4D spatial map (B, C, H, W) from "
+                        f"get_intermediate_layers(reshape=True), got {tuple(grid.shape)}"
+                    )
+                if channels is None:
+                    channels = int(grid.shape[1])
+                elif int(grid.shape[1]) != channels:
+                    raise ValueError(
+                        f"Inconsistent channel count {int(grid.shape[1])} != {channels}"
+                    )
+                pooled = torch.nn.functional.adaptive_avg_pool2d(
+                    grid, (int(pool_rows), int(pool_cols))
+                )
+                pooled = pooled.permute(0, 2, 3, 1).contiguous()
+                maps.append(pooled.detach().cpu().numpy().astype(np.float32))
+        stacked = np.concatenate(maps, axis=0)
+        expected = (len(images), int(pool_rows), int(pool_cols), int(channels))
+        if stacked.shape != expected:
+            raise ValueError(f"DINOv3 patch maps shape {stacked.shape} != {expected}")
+        return stacked
