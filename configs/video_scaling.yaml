@@ -178,8 +178,11 @@ video_scaling:
       n_neurons: 2048
       grid_rows: 32
       grid_cols: 64
-  calibration_sizes: [256, 512]
-  w_inh_grid: [4.0, 6.0, 8.0, 10.0, 12.0]
+  calibration_sizes: [256, 512, 1024, 2048]
+  # N=256 stayed above the healthy band at w_inh 12 (scale_1.00 fire 1.07,
+  # timing-arm scale_0.50 fire 9.38). Sweep continues until every size can
+  # reach 0.15–0.40 on both arms, or the grid is exhausted.
+  w_inh_grid: [4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, 32.0, 40.0, 48.0, 64.0, 80.0, 96.0]
   frac_exc_fallback: 0.75
   fire_min: 0.15
   fire_max: 0.40

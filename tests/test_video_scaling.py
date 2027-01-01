@@ -17,8 +17,10 @@ from src.video_scaling import (
     apply_sheet,
     choose_inhibition,
     measure_wiring,
+    render_scaling_markdown,
     run_video_scaling_from_pulses,
     scaling_settings,
+    sizes_requiring_calibration,
 )
 
 CONFIG = load_config(ROOT / "configs" / "video_scaling.yaml")
@@ -104,8 +106,32 @@ def test_readout_width_scales_with_neuron_count():
         assert fire >= 0.0
 
 
+def test_inhibition_grid_extends_above_twelve():
+    settings = scaling_settings(CONFIG)
+    grid = settings["w_inh_grid"]
+    assert 12.0 in grid
+    assert max(grid) > 12.0
+    assert grid == sorted(grid)
+    assert float(CONFIG["dish"]["pulse_amplitude"]) == 36.0
+    assert settings["fire_min"] == 0.15
+    assert settings["fire_max"] == 0.40
+
+
+def test_every_scored_size_must_calibrate_before_scoring():
+    settings = scaling_settings(CONFIG)
+    scored = [int(size["n_neurons"]) for size in settings["sizes"]]
+    assert scored == [256, 512, 1024, 2048]
+    assert sizes_requiring_calibration(settings) == scored
+    assert settings["calibration_sizes"] == scored
+
+
 def test_shared_inhibition_choice_uses_smallest_passing_gain():
     settings = scaling_settings(CONFIG)
+    settings["sizes"] = [
+        {"name": "n256", "n_neurons": 256, "grid_rows": 16, "grid_cols": 16},
+        {"name": "n512", "n_neurons": 512, "grid_rows": 16, "grid_cols": 32},
+    ]
+    settings["calibration_sizes"] = [256, 512]
     per_size = {
         256: {
             "trials": [
@@ -127,6 +153,56 @@ def test_shared_inhibition_choice_uses_smallest_passing_gain():
     choice = choose_inhibition(per_size, settings)
     assert choice["mode"] == "shared"
     assert choice["shared_w_inh"] == 8.0
+
+
+def test_shared_choice_requires_every_scored_size():
+    settings = scaling_settings(CONFIG)
+    per_size = {
+        256: {"trials": [{"w_inh": 16.0, "passed": True}], "w_inh": 16.0},
+        512: {"trials": [{"w_inh": 16.0, "passed": True}], "w_inh": 16.0},
+    }
+    choice = choose_inhibition(per_size, settings)
+    assert choice["mode"] == "per_size"
+    assert choice["shared_w_inh"] is None
+    assert choice["w_inh_by_n"]["1024"] is None
+    assert choice["w_inh_by_n"]["2048"] is None
+
+
+def test_calibration_markdown_includes_trial_fires():
+    report = {
+        "status": "stopped_calibration",
+        "git_commit": "abc",
+        "seconds": 1.0,
+        "gpu_cost_usd": 0.0,
+        "frac_exc": 0.75,
+        "frac_fallback_used": True,
+        "inhibition": {"mode": "per_size"},
+        "calibration": {
+            "256": {
+                "passed": False,
+                "w_inh": None,
+                "amplitude": {"pulse_amplitude": 36.0},
+                "trials": [
+                    {
+                        "w_inh": 16.0,
+                        "passed": False,
+                        "fires": {
+                            "connections_off": 0.21,
+                            "scale_1.00": 1.07,
+                            "timing_scale_0.50": 9.38,
+                        },
+                    }
+                ],
+            }
+        },
+        "sizes": {},
+        "checks": {"checks": []},
+    }
+    text = render_scaling_markdown(report)
+    assert "## Calibration" in text
+    assert "1.0700" in text
+    assert "9.3800" in text
+    assert "36.0" in text
 
 
 def test_scaling_smoke_writes_separate_report(tmp_path):

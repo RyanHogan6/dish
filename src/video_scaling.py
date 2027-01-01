@@ -45,8 +45,16 @@ def scaling_settings(config: dict[str, Any]) -> dict[str, Any]:
     fire_max = float(raw.get("fire_max", HEALTHY_FIRE[1]))
     return {
         "sizes": sizes,
-        "calibration_sizes": [int(n) for n in raw.get("calibration_sizes", [256, 512])],
-        "w_inh_grid": [float(v) for v in raw.get("w_inh_grid", [4.0, 6.0, 8.0, 10.0, 12.0])],
+        "calibration_sizes": [
+            int(n) for n in raw.get("calibration_sizes", [int(size["n_neurons"]) for size in sizes])
+        ],
+        "w_inh_grid": [
+            float(v)
+            for v in raw.get(
+                "w_inh_grid",
+                [4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, 32.0, 40.0, 48.0, 64.0, 80.0, 96.0],
+            )
+        ],
         "frac_exc_fallback": float(raw.get("frac_exc_fallback", 0.75)),
         "fire_min": fire_min,
         "fire_max": fire_max,
@@ -303,30 +311,43 @@ def calibrate_inhibition_at_size(
     }
 
 
+def sizes_requiring_calibration(settings: dict[str, Any]) -> list[int]:
+    """Every scored sheet size must calibrate before Task A/B scoring."""
+    scored = [int(size["n_neurons"]) for size in settings["sizes"]]
+    listed = [int(n) for n in settings.get("calibration_sizes") or scored]
+    ordered: list[int] = []
+    for n in scored + listed:
+        if n not in ordered:
+            ordered.append(n)
+    return ordered
+
+
 def choose_inhibition(
     per_size: dict[int, dict[str, Any]],
     settings: dict[str, Any],
 ) -> dict[str, Any]:
-    cal_sizes = [int(n) for n in settings["calibration_sizes"]]
+    cal_sizes = sizes_requiring_calibration(settings)
     shared = None
-    for w_inh in settings["w_inh_grid"]:
-        if all(
-            any(
-                abs(float(trial["w_inh"]) - float(w_inh)) < 1e-9 and trial["passed"]
-                for trial in per_size[n]["trials"]
-            )
-            for n in cal_sizes
-        ):
-            shared = float(w_inh)
-            break
+    if all(n in per_size for n in cal_sizes):
+        for w_inh in settings["w_inh_grid"]:
+            if all(
+                any(
+                    abs(float(trial["w_inh"]) - float(w_inh)) < 1e-9 and trial["passed"]
+                    for trial in per_size[n]["trials"]
+                )
+                for n in cal_sizes
+            ):
+                shared = float(w_inh)
+                break
     if shared is not None:
         return {
             "mode": "shared",
-            "w_inh_by_n": {str(n): shared for n in per_size},
+            "w_inh_by_n": {str(n): shared for n in cal_sizes},
             "shared_w_inh": shared,
         }
     by_n = {}
-    for n, row in per_size.items():
+    for n in cal_sizes:
+        row = per_size.get(n) or {}
         by_n[str(n)] = row.get("w_inh")
     return {"mode": "per_size", "w_inh_by_n": by_n, "shared_w_inh": None}
 
@@ -491,6 +512,12 @@ def evaluate_scaling_checks(report: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _fmt_fire(value: Any) -> str:
+    if value is None:
+        return "—"
+    return f"{float(value):.4f}"
+
+
 def render_scaling_markdown(report: dict[str, Any]) -> str:
     lines = [
         "# THINGS-EEG2 video scaling and inhibition",
@@ -503,8 +530,39 @@ def render_scaling_markdown(report: dict[str, Any]) -> str:
         f"- Git commit: `{report['git_commit']}`",
         f"- Elapsed: `{report['seconds']:.1f} s` | estimated A10 cost `${report['gpu_cost_usd']:.4f}`",
         f"- Inhibition mode: `{(report.get('inhibition') or {}).get('mode')}`",
+        f"- frac_exc: `{report.get('frac_exc')}`",
+        f"- frac_exc fallback used: `{report.get('frac_fallback_used')}`",
         "",
     ]
+    calibration = report.get("calibration") or {}
+    if calibration:
+        lines.extend(["## Calibration", ""])
+        for n_key, row in calibration.items():
+            amp = (row.get("amplitude") or {}).get("pulse_amplitude")
+            lines.extend(
+                [
+                    f"### N = {n_key}",
+                    "",
+                    f"- passed: `{row.get('passed')}`",
+                    f"- chosen w_inh: `{row.get('w_inh')}`",
+                    f"- pulse amplitude: `{amp}`",
+                    "",
+                    "| w_inh | connections_off | scale_1.00 | timing_scale_0.50 | passed |",
+                    "| ---: | ---: | ---: | ---: | --- |",
+                ]
+            )
+            for trial in row.get("trials") or []:
+                fires = trial.get("fires") or {}
+                lines.append(
+                    "| {w} | {off} | {s1} | {timing} | {passed} |".format(
+                        w=trial.get("w_inh"),
+                        off=_fmt_fire(fires.get("connections_off")),
+                        s1=_fmt_fire(fires.get("scale_1.00")),
+                        timing=_fmt_fire(fires.get("timing_scale_0.50")),
+                        passed=trial.get("passed"),
+                    )
+                )
+            lines.append("")
     for n_key, block in (report.get("sizes") or {}).items():
         lines.extend(
             [
@@ -618,7 +676,7 @@ def run_video_scaling_from_pulses(
 
     def _calibrate(frac_exc: float) -> dict[int, dict[str, Any]]:
         out: dict[int, dict[str, Any]] = {}
-        for n in settings["calibration_sizes"]:
+        for n in sizes_requiring_calibration(settings):
             size = size_by_neurons(settings, int(n))
             ref = None if int(n) == 256 else reference_row_sum
             target = None if int(n) == 256 else float(target_off_fire)
@@ -639,8 +697,9 @@ def run_video_scaling_from_pulses(
     inhibition = choose_inhibition(calibration, settings)
     frac_exc = base_frac
     frac_fallback_used = False
+    required_sizes = sizes_requiring_calibration(settings)
     calibration_failed = any(
-        inhibition["w_inh_by_n"].get(str(n)) is None for n in settings["calibration_sizes"]
+        inhibition["w_inh_by_n"].get(str(n)) is None for n in required_sizes
     )
     if calibration_failed:
         calibration = _calibrate(float(settings["frac_exc_fallback"]))
@@ -648,7 +707,7 @@ def run_video_scaling_from_pulses(
         frac_exc = float(settings["frac_exc_fallback"])
         frac_fallback_used = True
         calibration_failed = any(
-            inhibition["w_inh_by_n"].get(str(n)) is None for n in settings["calibration_sizes"]
+            inhibition["w_inh_by_n"].get(str(n)) is None for n in required_sizes
         )
     if calibration_failed:
         elapsed = time.time() - started
@@ -673,50 +732,35 @@ def run_video_scaling_from_pulses(
         return report
 
     if inhibition.get("shared_w_inh") is not None:
-        for size in settings["sizes"]:
-            inhibition["w_inh_by_n"][str(size["n_neurons"])] = float(inhibition["shared_w_inh"])
+        for n in required_sizes:
+            inhibition["w_inh_by_n"][str(n)] = float(inhibition["shared_w_inh"])
 
-    if inhibition["mode"] == "per_size":
-        for size in settings["sizes"]:
-            n = int(size["n_neurons"])
-            if str(n) in inhibition["w_inh_by_n"] and inhibition["w_inh_by_n"][str(n)] is not None:
-                continue
-            ref = None if n == 256 else reference_row_sum
-            target = None if n == 256 else float(target_off_fire)
-            row = calibrate_inhibition_at_size(
-                task_a_train=task_a_train,
-                task_b_train=task_b_train,
-                config=config,
-                size=size,
-                settings=settings,
-                reference_abs_row_sum=ref,
-                target_off_fire=target,
-                frac_exc=frac_exc,
-                device=device,
-            )
-            calibration[n] = row
-            inhibition["w_inh_by_n"][str(n)] = row.get("w_inh")
-        if any(inhibition["w_inh_by_n"].get(str(size["n_neurons"])) is None for size in settings["sizes"]):
-            elapsed = time.time() - started
-            report = {
-                "experiment": "video_scaling",
-                "status": "stopped_calibration",
-                "git_commit": commit,
-                "settings": settings,
-                "reference_wiring": reference,
-                "calibration": {str(k): v for k, v in calibration.items()},
-                "inhibition": inhibition,
-                "frac_exc": frac_exc,
-                "frac_fallback_used": frac_fallback_used,
-                "sizes": {},
-                "task_b_balance": (protocol_extra or {}).get("task_b_balance", {}),
-                "seconds": float(elapsed),
-                "gpu_cost_usd": float(elapsed * float(vb.get("a10_usd_per_sec", 0.000275))),
-            }
-            report["checks"] = evaluate_scaling_checks(report)
-            atomic_write_json(results_dir / "video_scaling.json", report)
-            atomic_write_text(results_dir / "VIDEO_SCALING.md", render_scaling_markdown(report))
-            return report
+    missing = [
+        n
+        for n in required_sizes
+        if inhibition["w_inh_by_n"].get(str(n)) is None or int(n) not in calibration
+    ]
+    if missing:
+        elapsed = time.time() - started
+        report = {
+            "experiment": "video_scaling",
+            "status": "stopped_calibration",
+            "git_commit": commit,
+            "settings": settings,
+            "reference_wiring": reference,
+            "calibration": {str(k): v for k, v in calibration.items()},
+            "inhibition": inhibition,
+            "frac_exc": frac_exc,
+            "frac_fallback_used": frac_fallback_used,
+            "sizes": {},
+            "task_b_balance": (protocol_extra or {}).get("task_b_balance", {}),
+            "seconds": float(elapsed),
+            "gpu_cost_usd": float(elapsed * float(vb.get("a10_usd_per_sec", 0.000275))),
+        }
+        report["checks"] = evaluate_scaling_checks(report)
+        atomic_write_json(results_dir / "video_scaling.json", report)
+        atomic_write_text(results_dir / "VIDEO_SCALING.md", render_scaling_markdown(report))
+        return report
 
     smoke = _run_n2048_smoke(
         config,
