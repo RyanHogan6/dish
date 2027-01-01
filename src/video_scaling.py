@@ -770,13 +770,17 @@ def run_video_scaling_from_pulses(
     inhibition = choose_inhibition(calibration, settings)
     frac_exc = base_frac
     frac_fallback_used = False
-    calibration_failed = bool(missing_required_calibrations(inhibition, calibration, settings))
-    if calibration_failed:
+    failed_score_sizes = [
+        n
+        for n in sizes_to_score(settings)
+        if (calibration.get(int(n)) or {}).get("w_inh") is None
+    ]
+    if failed_score_sizes:
         calibration = _calibrate(float(settings["frac_exc_fallback"]))
         inhibition = choose_inhibition(calibration, settings)
         frac_exc = float(settings["frac_exc_fallback"])
         frac_fallback_used = True
-        calibration_failed = bool(missing_required_calibrations(inhibition, calibration, settings))
+    calibration_failed = bool(missing_required_calibrations(inhibition, calibration, settings))
     skipped_sizes = {}
     for n in sizes_requiring_calibration(settings):
         row = calibration.get(int(n)) or {}
@@ -1089,12 +1093,19 @@ def _run_n2048_smoke(
     target_off_fire: float,
     device: str,
 ) -> dict[str, Any]:
-    if not any(int(row["n_neurons"]) == 2048 for row in settings["sizes"]):
+    scored = sizes_to_score(settings)
+    if not scored:
         return {"skipped": True, "fallback": False}
-    size = size_by_neurons(settings, 2048)
-    w_inh = inhibition["w_inh_by_n"].get("2048") or inhibition.get("shared_w_inh")
+    largest = max(scored)
+    size = size_by_neurons(settings, largest)
+    w_inh = inhibition["w_inh_by_n"].get(str(largest)) or inhibition.get("shared_w_inh")
     if w_inh is None:
-        w_inh = inhibition["w_inh_by_n"].get("512") or inhibition["w_inh_by_n"].get("256")
+        for n in reversed(scored):
+            w_inh = inhibition["w_inh_by_n"].get(str(n))
+            if w_inh is not None:
+                break
+    if w_inh is None:
+        w_inh = inhibition["w_inh_by_n"].get("256") or float(config["dish"]["w_inh"])
     sheet = apply_sheet(
         config,
         size,
@@ -1126,14 +1137,17 @@ def _run_n2048_smoke(
     except Exception:
         peak = None
     seconds_per_clip = elapsed / max(2 * n_smoke, 1)
-    # Project the compact matrix: 4 sizes, about 4 dish conditions, 3 wirings, train+test.
-    projected = seconds_per_clip * (280 + 120 + 288 + 128) * 4 * 3
+    # Project scored sizes from the largest-sheet smoke rate, scaled by N^2.
+    clip_units = (280 + 120 + 288 + 128) * 4 * 3
+    projected = 0.0
+    for n in scored:
+        projected += seconds_per_clip * ((float(n) / float(largest)) ** 2) * clip_units
     fallback = bool(
         (peak is not None and peak > int(settings["memory_limit_bytes"]))
         or projected > float(settings["hard_stop_seconds"])
     )
     return {
-        "n_neurons": 2048,
+        "n_neurons": int(largest),
         "n_clips": n_smoke,
         "seconds": float(elapsed),
         "seconds_per_clip": float(seconds_per_clip),

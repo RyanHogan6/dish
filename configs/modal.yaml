@@ -14,7 +14,7 @@ round3a_timeout_s: 28800
 round3a_2x2_timeout_s: 14400
 round3_memory_timeout_s: 14400
 video_benchmark_timeout_s: 1800
-video_scaling_timeout_s: 7200
+video_scaling_timeout_s: 115200
 cpu: 4.0
 memory_mb: 16384
 round1_memory_mb: 32768

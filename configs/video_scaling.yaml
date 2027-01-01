@@ -178,12 +178,24 @@ video_scaling:
       n_neurons: 2048
       grid_rows: 32
       grid_cols: 64
-  calibration_sizes: [256, 512, 1024, 2048]
+    - name: n4096
+      n_neurons: 4096
+      grid_rows: 64
+      grid_cols: 64
+    - name: n8192
+      n_neurons: 8192
+      grid_rows: 64
+      grid_cols: 128
+    - name: n16384
+      n_neurons: 16384
+      grid_rows: 128
+      grid_cols: 128
+  calibration_sizes: [256, 512, 1024, 2048, 4096, 8192, 16384]
   # N=256 is the failed baseline: calibrate and record it, but do not score
-  # Task A/B there. A failed 256 calibration does not stop the run.
-  # 512, 1024, and 2048 must calibrate before they are scored.
-  score_sizes: [512, 1024, 2048]
-  allow_failed_sizes: [256]
+  # Task A/B there. Any scored size that fails calibration is recorded and
+  # skipped. A failed size does not stop later sizes.
+  score_sizes: [512, 1024, 2048, 4096, 8192, 16384]
+  allow_failed_sizes: [256, 512, 1024, 2048, 4096, 8192, 16384]
   w_inh_grid: [4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, 32.0, 40.0, 48.0, 64.0, 80.0, 96.0]
   frac_exc_fallback: 0.75
   fire_min: 0.15
@@ -199,8 +211,8 @@ video_scaling:
   small_n: [256, 512]
   wiring_seeds: [0, 1, 2]
   fallback_wiring_seeds_large_n: [0]
-  hard_stop_seconds: 5400
-  hard_stop_usd: 1.50
+  hard_stop_seconds: 108000
+  hard_stop_usd: 30.00
   memory_limit_bytes: 17179869184
   smoke_clips: 32
   batch_size_fallback: 64

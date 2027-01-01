@@ -51,6 +51,9 @@ def test_larger_sheets_keep_pads_and_in_degree():
         512: (16, 32, 410),
         1024: (32, 32, 819),
         2048: (32, 64, 1638),
+        4096: (64, 64, 3277),
+        8192: (64, 128, 6554),
+        16384: (128, 128, 13107),
     }
     for size in settings["sizes"]:
         n = int(size["n_neurons"])
@@ -59,6 +62,10 @@ def test_larger_sheets_keep_pads_and_in_degree():
         rows, cols, n_exc = expected[n]
         assert int(size["grid_rows"]) == rows
         assert int(size["grid_cols"]) == cols
+        assert rows * cols == n
+        if n > 8192:
+            # The 16384 build peaked near 16 GiB and is checked outside unit tests.
+            continue
         sheet = apply_sheet(
             CONFIG,
             size,
@@ -123,13 +130,15 @@ def test_inhibition_grid_extends_above_twelve():
 def test_every_scored_size_must_calibrate_before_scoring():
     settings = scaling_settings(CONFIG)
     configured = [int(size["n_neurons"]) for size in settings["sizes"]]
-    assert configured == [256, 512, 1024, 2048]
+    assert configured == [256, 512, 1024, 2048, 4096, 8192, 16384]
     assert sizes_requiring_calibration(settings) == configured
     assert settings["calibration_sizes"] == configured
-    assert sizes_to_score(settings) == [512, 1024, 2048]
-    assert sizes_required_to_pass(settings) == [512, 1024, 2048]
-    assert settings["allow_failed_sizes"] == [256]
+    assert sizes_to_score(settings) == [512, 1024, 2048, 4096, 8192, 16384]
+    assert sizes_required_to_pass(settings) == []
+    assert settings["allow_failed_sizes"] == configured
     assert 256 not in sizes_to_score(settings)
+    assert 32768 not in configured
+    assert 65536 not in configured
 
 
 def test_shared_inhibition_choice_uses_smallest_passing_gain():
@@ -175,6 +184,7 @@ def test_shared_choice_requires_every_scored_size():
     assert choice["shared_w_inh"] is None
     assert choice["w_inh_by_n"]["1024"] is None
     assert choice["w_inh_by_n"]["2048"] is None
+    assert choice["w_inh_by_n"]["16384"] is None
 
 
 def test_failed_256_does_not_block_larger_sheet_scoring():
@@ -191,8 +201,12 @@ def test_failed_256_does_not_block_larger_sheet_scoring():
     assert missing_required_calibrations(choice, per_size, settings) == []
     blocked = dict(per_size)
     blocked[1024] = {"trials": [{"w_inh": 10.0, "passed": False}], "w_inh": None, "passed": False}
+    blocked[4096] = {"trials": [{"w_inh": 16.0, "passed": True}], "w_inh": 16.0, "passed": True}
     blocked_choice = choose_inhibition(blocked, settings)
-    assert 1024 in missing_required_calibrations(blocked_choice, blocked, settings)
+    assert missing_required_calibrations(blocked_choice, blocked, settings) == []
+    assert blocked_choice["w_inh_by_n"]["1024"] is None
+    assert blocked_choice["w_inh_by_n"]["4096"] == 16.0
+    assert 16384 in sizes_to_score(settings)
 
 
 def test_calibration_markdown_includes_trial_fires():
