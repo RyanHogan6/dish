@@ -1297,6 +1297,63 @@ def run_round3a_2x2() -> dict:
     image=image,
     gpu=str(MODAL_CFG["gpu"]),
     volumes={VOLUME_MOUNT: volume},
+    timeout=int(MODAL_CFG.get("round3a_diagnostics_timeout_s", 14400)),
+    cpu=float(MODAL_CFG["cpu"]),
+    memory=int(MODAL_CFG.get("round3a_diagnostics_memory_mb", 32768)),
+)
+def run_round3a_diagnostics() -> dict:
+    import torch
+
+    from scripts.run_round3a_diagnostics import (
+        run_round3a_diagnostics as run_round3a_diagnostics_script,
+    )
+
+    volume.reload()
+    _link_volume()
+    _configure_model_cache()
+    cache_status = _require_round3a_data()
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available on this Modal worker")
+
+    print(
+        f"Round 3a diagnostics starting on {torch.cuda.get_device_name(0)} "
+        f"(vits_cached={cache_status['vits_maps_cached']}, "
+        f"convnext_cached={cache_status['convnext_maps_cached']}, "
+        f"r1_spikes={cache_status['round1_spikes_dir_present']}, "
+        f"r1_summary={cache_status['round1_summary_present']})",
+        flush=True,
+    )
+    runtime_cfg = _runtime_config("round3a_diagnostics.yaml")
+    prev_cwd = os.getcwd()
+    try:
+        os.chdir(REMOTE_ROOT)
+        summary = run_round3a_diagnostics_script(
+            config_path=runtime_cfg,
+            device="cuda",
+            on_checkpoint=_make_checkpoint_committer("round3a_diagnostics"),
+        )
+    finally:
+        os.chdir(prev_cwd)
+
+    volume.commit()
+    report_path = Path(REMOTE_ROOT) / "results" / "round3" / "DIAGNOSTICS.md"
+    json_path = Path(REMOTE_ROOT) / "results" / "round3" / "round3a_diagnostics.json"
+    print("Round 3a diagnostics completed.", flush=True)
+    return {
+        "gpu": torch.cuda.get_device_name(0),
+        "status": summary.get("status", "completed"),
+        "n_conditions": len(summary.get("conditions", {})),
+        "completed_units": summary.get("completed_units", 0),
+        "total_units": summary.get("total_units", 0),
+        "diagnostics_md_written": report_path.is_file(),
+        "diagnostics_json_written": json_path.is_file(),
+    }
+
+
+@app.function(
+    image=image,
+    gpu=str(MODAL_CFG["gpu"]),
+    volumes={VOLUME_MOUNT: volume},
     timeout=int(MODAL_CFG.get("round3_memory_timeout_s", MODAL_CFG["timeout_s"])),
     cpu=float(MODAL_CFG["cpu"]),
     memory=int(MODAL_CFG.get("round3_memory_memory_mb", MODAL_CFG["memory_mb"])),
@@ -1441,6 +1498,16 @@ def main(
             notes=[
                 f"Round 3a 2x2 packaging control is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
                 "Reuses 2 completed k=64 cells from results/round3/round3a_carry.json and writes results/round3/round3a_2x2.json and results/round3/GATE3A_2X2.md.",
+            ],
+        )
+        return
+    if action == "round3a_diagnostics":
+        _spawn_detached(
+            run_round3a_diagnostics,
+            "run_round3a_diagnostics",
+            notes=[
+                f"Round 3a diagnostics is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
+                "Writes results/round3/round3a_diagnostics.json and results/round3/DIAGNOSTICS.md.",
             ],
         )
         return
