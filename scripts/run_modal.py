@@ -110,6 +110,17 @@ def main() -> None:
         env["MODAL_APP_ID"] = args.app_id
     if args.app_name:
         env["MODAL_APP_NAME"] = args.app_name
+    if args.action == "video_benchmark":
+        try:
+            sha = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"],
+                cwd=ROOT,
+                text=True,
+            ).strip()
+        except Exception:
+            sha = ""
+        if sha:
+            env["DISH_GIT_COMMIT"] = sha
 
     command = [
         _modal_bin(),

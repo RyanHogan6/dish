@@ -187,6 +187,7 @@ def _run_spatiotemporal_sequence_torch(
     n_bins: int,
     record_final_only: bool = True,
     torch_device: torch.device | str = "cuda",
+    reset_between_frames: bool = False,
 ) -> np.ndarray:
     cfg = dish.config
     stim = np.clip(np.asarray(video_rates, dtype=F32), 0.0, 1.0)
@@ -250,6 +251,17 @@ def _run_spatiotemporal_sequence_torch(
     fire_at = (np.arange(n_sites) * int(cfg.stagger_steps)) % int(frame_steps)
 
     for k in range(total_steps):
+        if reset_between_frames and stim_start <= k < stim_end:
+            rel_reset = k - stim_start
+            vf_reset = rel_reset // stride
+            within_reset = rel_reset % stride
+            if vf_reset > 0 and within_reset == 0:
+                v = torch.full((batch, n), -65.0, device=device, dtype=torch.float32)
+                u = b * v
+                i_syn = torch.zeros((batch, n), device=device, dtype=torch.float32)
+                spikes = torch.zeros((batch, n), device=device, dtype=torch.float32)
+                even_remainder = np.zeros((batch, n_sites), dtype=F32)
+                last_global_pframe = -1
         i_syn = i_syn * syn_decay
         i_syn = i_syn + spikes @ weights
         if noise_scale > 0:
@@ -333,6 +345,7 @@ def run_spatiotemporal_sequence_cuda(
     response_steps: int,
     n_bins: int,
     record_final_only: bool = True,
+    reset_between_frames: bool = False,
 ) -> np.ndarray:
     if not cuda_available():
         raise RuntimeError("CUDA is not available")
@@ -347,4 +360,5 @@ def run_spatiotemporal_sequence_cuda(
         n_bins,
         record_final_only=record_final_only,
         torch_device=torch.device("cuda"),
+        reset_between_frames=reset_between_frames,
     )

@@ -124,6 +124,38 @@ video_benchmark:
     - name: scale_0.50
       recurrent: true
       recurrent_scale: 0.50
+    - name: scale_0.60
+      recurrent: true
+      recurrent_scale: 0.60
+    - name: scale_0.70
+      recurrent: true
+      recurrent_scale: 0.70
+    - name: scale_0.80
+      recurrent: true
+      recurrent_scale: 0.80
+    - name: scale_0.90
+      recurrent: true
+      recurrent_scale: 0.90
     - name: scale_1.00
       recurrent: true
       recurrent_scale: 1.00
+  # Original 160 ms / tau_syn=5 Task A block, kept as a bridge to the first run.
+  bridge_conditions: [connections_off, scale_0.50, scale_1.00]
+  bridge_gaps_ms: [0, 20]
+  # Gap-20 stays on the bridge conditions only, to keep the re-run inside budget.
+  mid_scale_gaps_ms: [0]
+  reset_conditions: [connections_off, scale_0.50]
+  reset_task_a_gaps_ms: [0]
+  timing_arm:
+    enabled: true
+    frame_steps: 10
+    tau_syn: 20.0
+    gaps_ms: [0]
+  firing_match:
+    enabled: true
+    source_condition: scale_1.00
+    name: scale_1.00_firematch
+    tolerance: 0.15
+    calibration_clips: 32
+    max_iters: 8
+    amp_min: 4.0

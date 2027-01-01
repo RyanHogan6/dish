@@ -24,12 +24,15 @@ from src.video_benchmark import (
     build_motion_clips,
     condition_specs,
     dish_config_for_condition,
+    evaluate_rerun_checks,
     final_frame_direction_balance,
     maps_to_video_pulses,
     render_motion_clip_frames,
+    resolve_git_commit,
     run_video_benchmark_from_pulses,
     select_panel_concepts,
     simulate_continuous_clips,
+    simulate_reset_clips,
     split_panel_photos,
 )
 
@@ -65,7 +68,27 @@ def test_config_uses_things_eeg2_and_continuous_pulses():
     assert list(CONFIG["stimulus"]["stim_pad_indices"]) == [9, 12, 14, 17, 41, 44, 46, 49]
     assert float(CONFIG["dish"]["pulse_amplitude"]) == 36.0
     names = [row["name"] for row in condition_specs(CONFIG)]
-    assert names == ["connections_off", "scale_0.25", "scale_0.50", "scale_1.00"]
+    assert names == [
+        "connections_off",
+        "scale_0.25",
+        "scale_0.50",
+        "scale_0.60",
+        "scale_0.70",
+        "scale_0.80",
+        "scale_0.90",
+        "scale_1.00",
+    ]
+    assert CONFIG["video_benchmark"]["bridge_conditions"] == [
+        "connections_off",
+        "scale_0.50",
+        "scale_1.00",
+    ]
+    assert int(CONFIG["video_benchmark"]["timing_arm"]["frame_steps"]) == 10
+    assert float(CONFIG["video_benchmark"]["timing_arm"]["tau_syn"]) == 20.0
+    assert CONFIG["video_benchmark"]["reset_conditions"] == [
+        "connections_off",
+        "scale_0.50",
+    ]
     n_train_clips = int(CONFIG["video_benchmark"]["n_train_clips"])
     n_test_clips = int(CONFIG["video_benchmark"]["n_test_clips"])
     assert n_train_clips == 288
@@ -212,6 +235,38 @@ def test_continuous_sequence_carries_state_across_frames():
     assert continuous.shape[1] == 8 + 5
     assert not np.allclose(continuous, reset)
 
+    quiet = dict(CONFIG)
+    quiet["dish"] = dict(CONFIG["dish"])
+    quiet["dish"]["membrane_noise"] = False
+    frame_c = rng.uniform(0.2, 0.9, size=(4, 8, 8)).astype(np.float32)
+    shared_last_a = np.stack([frame_a, frame_b], axis=1)
+    shared_last_c = np.stack([frame_c, frame_b], axis=1)
+    reset_a = build_network(quiet).run_spatiotemporal_sequence(
+        shared_last_a,
+        pads,
+        warmup_steps=int(CONFIG["dish"]["warmup_steps"]),
+        frame_steps=int(CONFIG["dish"]["frame_steps"]),
+        gap_steps=0,
+        response_steps=int(CONFIG["dish"]["response_steps"]),
+        n_bins=int(CONFIG["dish"]["n_bins"]),
+        record_final_only=True,
+        device="cpu",
+        reset_between_frames=True,
+    )
+    reset_c = build_network(quiet).run_spatiotemporal_sequence(
+        shared_last_c,
+        pads,
+        warmup_steps=int(CONFIG["dish"]["warmup_steps"]),
+        frame_steps=int(CONFIG["dish"]["frame_steps"]),
+        gap_steps=0,
+        response_steps=int(CONFIG["dish"]["response_steps"]),
+        n_bins=int(CONFIG["dish"]["n_bins"]),
+        record_final_only=True,
+        device="cpu",
+        reset_between_frames=True,
+    )
+    np.testing.assert_allclose(reset_a, reset_c)
+
     all_bins = dish_cont.run_spatiotemporal_sequence(
         two_frame,
         pads,
@@ -273,6 +328,33 @@ def test_end_to_end_synthetic_smoke(tmp_path):
     cfg["video_benchmark"] = dict(CONFIG["video_benchmark"])
     cfg["video_benchmark"]["wiring_seeds"] = [0]
     cfg["video_benchmark"]["gaps_ms"] = [0]
+    cfg["video_benchmark"]["bridge_gaps_ms"] = [0]
+    cfg["video_benchmark"]["bridge_conditions"] = [
+        "connections_off",
+        "scale_0.50",
+        "scale_1.00",
+    ]
+    cfg["video_benchmark"]["conditions"] = [
+        {"name": "connections_off", "recurrent": False, "recurrent_scale": 0.0},
+        {"name": "scale_0.50", "recurrent": True, "recurrent_scale": 0.50},
+        {"name": "scale_1.00", "recurrent": True, "recurrent_scale": 1.00},
+    ]
+    cfg["video_benchmark"]["reset_conditions"] = ["connections_off"]
+    cfg["video_benchmark"]["timing_arm"] = {
+        "enabled": True,
+        "frame_steps": 10,
+        "tau_syn": 20.0,
+        "gaps_ms": [0],
+    }
+    cfg["video_benchmark"]["firing_match"] = {
+        "enabled": True,
+        "source_condition": "scale_1.00",
+        "name": "scale_1.00_firematch",
+        "tolerance": 0.15,
+        "calibration_clips": 8,
+        "max_iters": 2,
+        "amp_min": 4.0,
+    }
     cfg["video_benchmark"]["include_pixel_pca"] = False
     cfg["video_benchmark"]["n_train_sequences"] = n_train
     cfg["video_benchmark"]["n_test_sequences"] = n_test
@@ -308,23 +390,43 @@ def test_end_to_end_synthetic_smoke(tmp_path):
     assert (tmp_path / "video_benchmark" / "video_benchmark.json").is_file()
     assert (tmp_path / "video_benchmark" / "VIDEO_BENCHMARK.md").is_file()
     md = (tmp_path / "video_benchmark" / "VIDEO_BENCHMARK.md").read_text(encoding="utf-8")
-    assert "never reset between video frames" in md
+    assert "never resets between video frames" in md
+    assert "Pass/fail checks" in md
+    assert report["git_commit"] == "smoke"
     assert "no_dish" in report["task_a"]["0"]
-    assert "scale_0.25" in report["task_a"]["0"]
+    assert "scale_0.50" in report["task_a"]["0"]
+    assert "reset_connections_off" in report["task_a"]["0"]
+    assert "scale_0.50" in report["task_a_timing"]["0"]
     assert "connections_off" in report["task_b"]
+    assert "reset_connections_off" in report["task_b"]
+    assert "scale_1.00_firematch" in report["task_b"]
+    assert report["firing_match"]["fit_split"] == "train"
+    assert report["firing_match"]["pulse_amplitude"] <= 36.0
+    assert "checks" in report
     assert commits[-1]["final"] is True
 
     spikes, firing = simulate_continuous_clips(
         task_a_train[:8],
         cfg,
-        {"name": "scale_0.25", "recurrent": True, "recurrent_scale": 0.25},
+        {"name": "scale_0.50", "recurrent": True, "recurrent_scale": 0.50},
+        wiring_seed=0,
+        noise_seed=11,
+        gap_ms=0,
+        device="cpu",
+    )
+    reset_spikes, reset_firing = simulate_reset_clips(
+        task_a_train[:8],
+        cfg,
+        {"name": "connections_off", "recurrent": False, "recurrent_scale": 0.0},
         wiring_seed=0,
         noise_seed=11,
         gap_ms=0,
         device="cpu",
     )
     assert spikes.shape[0] == 8
+    assert reset_spikes.shape == spikes.shape
     assert firing >= 0.0
+    assert reset_firing >= 0.0
     pulses = maps_to_video_pulses(
         rng.normal(size=(8, 2, 4, 384)).astype(np.float32),
         fit_site_pulse_transform(rng.normal(size=(12, 2, 4, 384)).astype(np.float32), CONFIG),
@@ -337,8 +439,89 @@ def test_end_to_end_synthetic_smoke(tmp_path):
 def test_modal_wrapper_exposes_video_benchmark_action():
     source = (ROOT / "scripts" / "modal_app.py").read_text(encoding="utf-8")
     wrapper = (ROOT / "scripts" / "run_modal.py").read_text(encoding="utf-8")
-    assert "def run_video_benchmark()" in source
+    assert "def run_video_benchmark(git_commit: str = \"\")" in source
     assert '_make_checkpoint_committer("video_benchmark")' in source
     assert 'action == "video_benchmark"' in source
+    assert "DISH_GIT_COMMIT" in source
+    assert "DISH_GIT_COMMIT" in wrapper
     assert "video_benchmark" in wrapper
     assert "results/video_benchmark/VIDEO_BENCHMARK.md" in source
+
+
+def test_resolve_git_commit_prefers_explicit_then_env(monkeypatch):
+    monkeypatch.setenv("DISH_GIT_COMMIT", "envsha")
+    assert resolve_git_commit("explicitsha", ROOT) == "explicitsha"
+    assert resolve_git_commit(None, ROOT) == "envsha"
+    monkeypatch.delenv("DISH_GIT_COMMIT", raising=False)
+    local = resolve_git_commit(None, ROOT)
+    assert local
+    assert local != "envsha"
+
+
+def test_rerun_checks_flag_runaway_and_unknown_commit():
+    report = {
+        "git_commit": "unknown",
+        "seconds": 10.0,
+        "gpu_cost_usd": 0.01,
+        "protocol": {
+            "conditions": [
+                {"name": "connections_off", "recurrent": False, "recurrent_scale": 0.0},
+                {"name": "scale_1.00", "recurrent": True, "recurrent_scale": 1.0},
+            ]
+        },
+        "task_a": {
+            "0": {
+                "reset_connections_off": {"acc_t1": 0.10},
+            }
+        },
+        "task_a_timing": {
+            "0": {
+                "connections_off": {
+                    "acc_t": 0.70,
+                    "acc_t1": 0.16,
+                    "acc_t2": 0.11,
+                    "mean_firing": 0.30,
+                },
+                "scale_1.00": {
+                    "acc_t": 0.50,
+                    "acc_t1": 0.16,
+                    "acc_t2": 0.11,
+                    "mean_firing": 1.50,
+                },
+            }
+        },
+        "task_b": {
+            "no_dish": {"acc_direction": 0.25},
+            "connections_off": {
+                "acc_direction": 0.34,
+                "acc_identity": 0.41,
+                "mean_firing": 0.20,
+            },
+            "reset_connections_off": {
+                "acc_direction": 0.25,
+                "acc_identity": 0.40,
+                "mean_firing": 0.20,
+            },
+            "scale_1.00": {
+                "acc_direction": 0.50,
+                "acc_identity": 0.21,
+                "mean_firing": 1.55,
+            },
+            "scale_1.00_firematch": {
+                "acc_direction": 0.36,
+                "acc_identity": 0.40,
+                "mean_firing": 0.22,
+            },
+        },
+        "task_b_balance": {"balanced": True},
+        "firing_match": {"name": "scale_1.00_firematch"},
+    }
+    verdict = evaluate_rerun_checks(report)
+    by_name = {row["name"]: row for row in verdict["checks"]}
+    assert by_name["provenance"]["status"] == "fail"
+    assert by_name["runaway"]["status"] == "fail"
+    assert by_name["state_reset"]["status"] == "pass"
+    assert by_name["task_b_recurrence"]["status"] == "fail"
+    assert verdict["recurrence_earned_task_b"] is False
+    report["git_commit"] = "abc123"
+    assert evaluate_rerun_checks(report)["checks"][0]["status"] == "pass"

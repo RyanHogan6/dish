@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Multi-frame video memory and motion-tracking benchmark on THINGS-EEG2 photos.
 
-Streams 4-frame clips continuously through the simulated dish with no state
-reset between frames. Compares connections_off, scale_0.25, scale_0.50, and
-scale_1.00 using DINOv3 ViT-S/16 concentrated pulses. Writes
-results/video_benchmark/VIDEO_BENCHMARK.md and video_benchmark.json.
+Streams 4-frame clips continuously through the simulated dish. The main
+comparison never resets state between frames. Also scores a disjointed-frame
+reset control, mid-recurrence scales, a firing-matched scale_1.00, and a
+shorter-frame Task A timing arm. Uses DINOv3 ViT-S/16 concentrated pulses.
+Writes results/video_benchmark/VIDEO_BENCHMARK.md and video_benchmark.json.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from src.video_benchmark import (
     fit_pixel_pca_transform,
     maps_to_video_pulses,
     render_motion_clip_frames,
+    resolve_git_commit,
     run_video_benchmark_from_pulses,
     select_panel_concepts,
     split_panel_photos,
@@ -372,6 +374,7 @@ def run_video_benchmark(
         extra_no_dish=extra_no_dish,
         device=device,
         on_checkpoint=on_checkpoint,
+        git_commit=resolve_git_commit(None, ROOT),
         protocol_extra={
             "concepts": concepts,
             "train_photo_ids": split["train_ids"],

@@ -434,14 +434,18 @@ class SimulatedDish:
         n_bins: int,
         record_final_only: bool = True,
         device: str = "cpu",
+        reset_between_frames: bool = False,
     ) -> np.ndarray:
-        """Stream a multi-frame video pulse sequence continuously with no state reset.
+        """Stream a multi-frame video pulse sequence.
 
         video_rates: (batch, n_video_frames, n_pulse_frames, n_sites) in [0, 1]
-        gap_steps: silent evolution steps between consecutive video frames (no reset)
+        gap_steps: silent evolution steps between consecutive video frames
         record_final_only: if True, returns ONLY the final video frame's stimulus bins
             plus post-final-frame response bins: (batch, n_pulse_frames + n_bins, n_neurons).
             If False, returns all video frames' stimulus bins plus response bins.
+        reset_between_frames: if True, reinitialize v, u, i_syn, and the spike
+            buffer at the start of every video frame after the first. The main
+            comparison keeps this False so dish state stays continuous.
         """
         requested = str(device)
         if requested == "auto":
@@ -461,6 +465,7 @@ class SimulatedDish:
                 response_steps,
                 n_bins,
                 record_final_only=record_final_only,
+                reset_between_frames=reset_between_frames,
             )
 
         cfg = self.config
@@ -518,6 +523,17 @@ class SimulatedDish:
         fire_at = (np.arange(n_sites) * int(cfg.stagger_steps)) % int(frame_steps)
 
         for k in range(total_steps):
+            if reset_between_frames and stim_start <= k < stim_end:
+                rel_reset = k - stim_start
+                vf_reset = rel_reset // stride
+                within_reset = rel_reset % stride
+                if vf_reset > 0 and within_reset == 0:
+                    v[:] = F32(-65.0)
+                    u[:] = (b * v).astype(F32)
+                    i_syn[:] = F32(0.0)
+                    spikes[:] = False
+                    even_remainder[:] = F32(0.0)
+                    last_global_pframe = -1
             i_syn *= syn_decay
             if spikes.any():
                 i_syn += spikes.astype(F32) @ self.W
@@ -605,6 +621,7 @@ class SimulatedDish:
         n_bins: int,
         record_final_only: bool = True,
         device: str = "cpu",
+        reset_between_frames: bool = False,
     ) -> np.ndarray:
         n = int(video_rates.shape[0])
         if n == 0:
@@ -619,6 +636,7 @@ class SimulatedDish:
             n_bins,
             record_final_only=record_final_only,
             device=device,
+            reset_between_frames=reset_between_frames,
         )
         out = np.empty((n,) + first.shape[1:], dtype=first.dtype)
         out[: first.shape[0]] = first
@@ -634,6 +652,7 @@ class SimulatedDish:
                 n_bins,
                 record_final_only=record_final_only,
                 device=device,
+                reset_between_frames=reset_between_frames,
             )
             out[start : start + chunk.shape[0]] = chunk
             start += int(chunk.shape[0])
