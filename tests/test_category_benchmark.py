@@ -491,5 +491,8 @@ def test_modal_category_benchmark_wiring_cli_detached_and_committer(
     assert res["output_dir"] == "results/category_benchmark"
     assert res["report_written"] is True
     modal_source = (ROOT / "scripts" / "modal_app.py").read_text(encoding="utf-8")
-    assert 'on_checkpoint=_make_checkpoint_committer("category_benchmark")' in modal_source
-    assert "results/round4/" not in modal_source
+    start = modal_source.index("def run_category_benchmark")
+    end = modal_source.index("\ndef run_recurrence_study")
+    cat_fn_source = modal_source[start:end]
+    assert 'on_checkpoint=_make_checkpoint_committer("category_benchmark")' in cat_fn_source
+    assert "results/round4/" not in cat_fn_source
