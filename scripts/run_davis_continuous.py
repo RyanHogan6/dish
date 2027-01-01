@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Run the DAVIS 2017 continuous dish stream.
 
-Desktop runs can encode local DAVIS frames. Modal runs must pass a
-precomputed feature pack and never read video files. EEG claims stay on
-THINGS-EEG2. Writes results/davis_continuous/.
+Desktop runs encode local DAVIS frames. After a desktop upload, Modal reads
+those frames from the volume dish-data. EEG claims stay on THINGS-EEG2.
+Writes results/davis_continuous/.
 """
 
 from __future__ import annotations
@@ -119,7 +119,7 @@ def main() -> None:
     parser.add_argument(
         "--features-dir",
         default=None,
-        help="Precomputed DAVIS frame features. Required on Modal. Does not read video files.",
+        help="Optional precomputed DAVIS frame features. Modal uses volume frames by default.",
     )
     args = parser.parse_args()
     report = run_davis_continuous(

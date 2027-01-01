@@ -1415,6 +1415,80 @@ def run_video_benchmark(git_commit: str = "") -> dict:
     }
 
 
+def _local_davis_root() -> Path:
+    candidates = [
+        ROOT / "data" / "davis" / "DAVIS",
+        ROOT / "data" / "davis",
+    ]
+    for candidate in candidates:
+        if (
+            (candidate / "JPEGImages").is_dir()
+            and (candidate / "Annotations").is_dir()
+            and (candidate / "ImageSets").is_dir()
+        ):
+            return candidate
+    raise FileNotFoundError(
+        "Desktop DAVIS 2017 was not found under data/davis. "
+        "On the desktop, run: python scripts/download_davis.py"
+    )
+
+
+def _davis_volume_root() -> Path:
+    return Path(VOLUME_MOUNT) / "data" / "davis" / "DAVIS"
+
+
+def _require_davis_volume_data() -> Path:
+    davis = _davis_volume_root()
+    weights = (
+        Path(VOLUME_MOUNT)
+        / "data"
+        / "weights"
+        / "dinov3_vits16_pretrain_lvd1689m-08c60483.pth"
+    )
+    needed = [
+        davis / "JPEGImages",
+        davis / "Annotations",
+        davis / "ImageSets" / "2017" / "train.txt",
+        davis / "ImageSets" / "2017" / "val.txt",
+        weights,
+    ]
+    missing = [str(path) for path in needed if not path.exists()]
+    if missing:
+        raise FileNotFoundError(
+            "Modal volume dish-data is missing DAVIS frames or DINOv3 weights. "
+            "On the desktop, run: python scripts/run_modal.py davis_upload\n"
+            + "\n".join(missing)
+        )
+    return davis
+
+
+def upload_davis_data() -> dict:
+    """Upload desktop DAVIS to the Modal volume dish-data only.
+
+    Does not copy frames into git, the cloud checkout, or the Agent Store.
+    """
+    local = _local_davis_root()
+    weights = ROOT / "data" / "weights" / "dinov3_vits16_pretrain_lvd1689m-08c60483.pth"
+    print(
+        f"uploading desktop DAVIS to volume {MODAL_CFG['volume_name']} only: "
+        f"{local} -> /data/davis/DAVIS"
+    )
+    with volume.batch_upload(force=True) as batch:
+        batch.put_directory(str(local), "/data/davis/DAVIS")
+        if weights.is_file():
+            batch.put_file(
+                str(weights),
+                "/data/weights/dinov3_vits16_pretrain_lvd1689m-08c60483.pth",
+            )
+    print("DAVIS volume upload complete; frames were not written to the cloud checkout")
+    return {
+        "volume": str(MODAL_CFG["volume_name"]),
+        "remote_dir": "/data/davis/DAVIS",
+        "weights_uploaded": weights.is_file(),
+        "contains_frames": True,
+    }
+
+
 def _davis_feature_volume_dir() -> Path:
     return Path(VOLUME_MOUNT) / "data" / "cache" / "davis_continuous"
 
@@ -1462,7 +1536,8 @@ def run_davis_continuous(git_commit: str = "") -> dict:
 
     volume.reload()
     _link_volume()
-    feature_dir = _require_davis_features()
+    _configure_model_cache()
+    davis_root = _require_davis_volume_data()
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is not available on this Modal worker")
 
@@ -1472,7 +1547,7 @@ def run_davis_continuous(git_commit: str = "") -> dict:
 
     print(
         f"DAVIS continuous stream starting on {torch.cuda.get_device_name(0)} "
-        f"(features={feature_dir}; git={sha or 'unknown'}; frames=not used)",
+        f"(davis={davis_root}; git={sha or 'unknown'}; frames=volume dish-data)",
         flush=True,
     )
     runtime_cfg = _runtime_config("davis_continuous.yaml")
@@ -1482,7 +1557,6 @@ def run_davis_continuous(git_commit: str = "") -> dict:
         report = run_davis_continuous_script(
             config_path=runtime_cfg,
             device="cuda",
-            features_dir=Path(REMOTE_ROOT) / "data" / "cache" / "davis_continuous",
             git_commit=sha or None,
         )
     finally:
@@ -1501,7 +1575,8 @@ def run_davis_continuous(git_commit: str = "") -> dict:
         "git_commit": report.get("git_commit"),
         "md_written": md_path.is_file(),
         "json_written": json_path.is_file(),
-        "contains_frames": False,
+        "contains_frames": True,
+        "volume": str(MODAL_CFG["volume_name"]),
     }
 
 
@@ -1557,6 +1632,9 @@ def main(
     )
     if action == "upload":
         upload_local_data()
+        return
+    if action == "davis_upload":
+        upload_davis_data()
         return
     if action == "davis_features_upload":
         upload_davis_features()
@@ -1648,7 +1726,7 @@ def main(
             "run_davis_continuous",
             notes=[
                 f"DAVIS continuous stream is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
-                "Reads precomputed frame features only. Raw DAVIS frames stay on the desktop.",
+                "Reads DAVIS frames from the Modal volume dish-data. Frames stay off the cloud checkout.",
                 "Writes results/davis_continuous/DAVIS_CONTINUOUS.md and results/davis_continuous/davis_continuous.json.",
                 f"Git commit stamp: {sha or 'unknown'}",
             ],

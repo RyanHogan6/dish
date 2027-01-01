@@ -85,6 +85,7 @@ def main() -> None:
             "round3a_2x2",
             "round3_memory",
             "video_benchmark",
+            "davis_upload",
             "davis_features_upload",
             "davis_continuous",
             "all",

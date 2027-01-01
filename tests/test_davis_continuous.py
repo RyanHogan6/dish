@@ -89,10 +89,10 @@ def test_agents_exception_names_davis_only():
     assert int(CONFIG["dish"]["grid_cols"]) == 64
     assert n_neurons(CONFIG) == 4096
     agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    assert "python scripts/export_davis_features.py" in agents
-    assert "python scripts/run_modal.py davis_features_upload" in agents
+    assert "python scripts/run_modal.py davis_upload" in agents
     assert "python scripts/run_modal.py davis_continuous" in agents
-    assert "Do not upload raw DAVIS frames to Modal" in agents
+    assert "dish-data" in agents
+    assert "Do not copy raw DAVIS into the Agent Store or the cloud checkout" in agents
 
 
 def test_loader_reads_desktop_davis_folder(tmp_path):
@@ -168,7 +168,7 @@ def test_continuous_stream_smoke_and_reset(tmp_path):
     assert report["continuous_state"] is True
     assert report["git_commit"] == "smoke"
     assert report["n_neurons"] == 256
-    assert report["features_only"] is True
+    assert report["features_only"] is False
     assert "no_dish" in report["conditions"]
     assert "connections_off" in report["conditions"]
     assert "reset_connections_off" in report["conditions"]
@@ -239,26 +239,26 @@ def test_feature_pack_roundtrip_has_no_frames(tmp_path):
         assert "not video frames" in str(exc)
 
 
-def test_modal_wrapper_exposes_davis_continuous_features_only():
+def test_modal_wrapper_uploads_davis_to_volume_only():
     source = (ROOT / "scripts" / "modal_app.py").read_text(encoding="utf-8")
     wrapper = (ROOT / "scripts" / "run_modal.py").read_text(encoding="utf-8")
     runner = (ROOT / "scripts" / "run_davis_continuous.py").read_text(encoding="utf-8")
-    export = (ROOT / "scripts" / "export_davis_features.py").read_text(encoding="utf-8")
     assert "def run_davis_continuous(git_commit: str = \"\")" in source
     assert 'action == "davis_continuous"' in source
-    assert 'action == "davis_features_upload"' in source
+    assert 'action == "davis_upload"' in source
+    assert "def upload_davis_data()" in source
     assert "DISH_GIT_COMMIT" in source
     assert "DISH_GIT_COMMIT" in wrapper
     assert "davis_continuous" in wrapper
-    assert "davis_features_upload" in wrapper
+    assert "davis_upload" in wrapper
     assert "--detach" in wrapper
-    assert "features_dir=" in source
-    assert "upload_davis_features" in source
-    assert "JPEGImages" not in source
-    assert "data/davis" not in source
+    assert "/data/davis/DAVIS" in source
+    assert "dish-data" in source
+    assert "Agent Store" in source
+    assert "cloud checkout" in source
+    assert "_require_davis_volume_data" in source
+    assert "JPEGImages" in source
     assert "features_dir" in runner
-    assert "Does not upload" in export
-    assert "Does not copy video files" in export
     modal_cfg = (ROOT / "configs" / "modal.yaml").read_text(encoding="utf-8")
     assert "davis_continuous_timeout_s" in modal_cfg
     assert 'gpu: A10' in modal_cfg
