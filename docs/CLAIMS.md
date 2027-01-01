@@ -174,6 +174,31 @@ within DINOv3, `dinov3_vits16` (0.7281) beat `dinov3_convnext_tiny`
 - This null is specific to this static 256-neuron Izhikevich sheet and does
   not rule out post-offset retention in living biological cultures.
 
+## Video scaling and inhibition (commit `fe35c9f`)
+
+Continuous THINGS-EEG2 video clips. Dish state carries across frames.
+Readouts use the final frame only. Scores below are from the completed
+Modal run at `fe35c9fd9d289a963508d4c9a842c43ca5447fd1`
+(`results/published/video_scaling_summary.json`). Elapsed `1407.1 s`,
+estimated A10 cost `$0.3870`. `frac_exc` stayed `0.8`. Pulse amplitude
+stayed `36.0`. Shared calibrated `w_inh` was `16.0` at N=512, 1024, and
+2048.
+
+N=256 failed calibration and was not scored. Across the `w_inh` sweep,
+Task B `scale_1.00` fire never entered `0.15–0.40`, and timing-arm
+`scale_0.50` fire stayed above 8.
+
+| N | connections_off Task B direction | connections_off Task A t-1 | scale_1.00 Task B direction | scale_1.00 Task A t-1 | scale_1.00 Task A fire |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 512 | 0.372 | 0.234 | 0.331 | 0.118 | 9.3660 |
+| 1024 | 0.375 | 0.229 | 0.346 | 0.102 | 9.3792 |
+| 2048 | 0.398 | 0.266 | 0.383 | 0.115 | 9.3262 |
+
+At 512, 1024, and 2048, `scale_1.00` did not beat `connections_off` on
+Task B direction or Task A t-1. Task A `scale_1.00` fire stayed about 9.3,
+outside the healthy band `0.15–0.40`. No sheet larger than 256 earned a
+Task B direction win or a Task A 1-back win.
+
 ## What the experiments do not support
 
 - The dish has **not** been taught. Synaptic updates with the tested
@@ -200,6 +225,12 @@ within DINOv3, `dinov3_vits16` (0.7281) beat `dinov3_convnext_tiny`
   paired seeds) while ViT vs ConvNeXt architecture contributed +0.3 pp.
   Round 1 Gate 1b (*k* = 1 vs *k* = 54/64) was likewise confounded by
   dimensionality, and *k* = 128 on 16 pads (`amp = 12.0`) choked the sheet.
+- **Larger sheets with calibrated inhibition did not earn the video tasks.**
+  At commit `fe35c9f`, N=256 failed calibration and was not scored. At
+  512/1024/2048, `connections_off` Task B direction was 0.372/0.375/0.398
+  and Task A t-1 was 0.234/0.229/0.266. `scale_1.00` did not beat
+  `connections_off` on either task, and Task A `scale_1.00` fire stayed
+  about 9.3 (`video_scaling_summary.json`).
 - These are simulation results on one Izhikevich sheet. They are not
   measurements from living neurons, and the Round 3b memory null does not
   rule out retention in real biological cultures.
@@ -222,6 +253,7 @@ python scripts/run_round2_selection.py --config configs/round2_selection.yaml
 python scripts/run_round3a.py --config configs/round3a_carry.yaml
 python scripts/run_round3a_2x2.py --config configs/round3a_2x2.yaml
 python scripts/run_round3_memory.py --config configs/round3_memory.yaml
+python scripts/run_video_scaling.py --config configs/video_scaling.yaml
 ```
 
 Full multi-wiring and ten-subject runs are intended for a Modal A10 (for
