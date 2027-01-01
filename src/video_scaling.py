@@ -323,12 +323,12 @@ def calibrate_inhibition_at_size(
 
 
 def sizes_requiring_calibration(settings: dict[str, Any]) -> list[int]:
-    """Every configured sheet size is calibrated, including a failed baseline."""
-    scored = [int(size["n_neurons"]) for size in settings["sizes"]]
-    listed = [int(n) for n in settings.get("calibration_sizes") or scored]
+    """Calibrate the sizes named for this run, including a failed baseline."""
+    present = [int(size["n_neurons"]) for size in settings["sizes"]]
+    listed = [int(n) for n in settings.get("calibration_sizes") or present]
     ordered: list[int] = []
-    for n in scored + listed:
-        if n not in ordered:
+    for n in listed:
+        if n in present and n not in ordered:
             ordered.append(n)
     return ordered
 
