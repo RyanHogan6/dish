@@ -684,6 +684,18 @@ def _require_round3a_2x2_data() -> dict[str, bool]:
     return status
 
 
+def _require_round4_packaging_data() -> dict[str, bool]:
+    status = _require_round3a_data()
+    vol = Path(VOLUME_MOUNT)
+    status["round3a_spikes_dir_present"] = (
+        vol / "results" / "round3" / "round3a_spikes"
+    ).is_dir()
+    status["round3a_2x2_spikes_dir_present"] = (
+        vol / "results" / "round3" / "round3a_2x2_spikes"
+    ).is_dir()
+    return status
+
+
 def verify_phase0_parity(
     *,
     spike_dir: Path,
@@ -1407,6 +1419,64 @@ def run_round3_memory() -> dict:
     }
 
 
+@app.function(
+    image=image,
+    gpu=str(MODAL_CFG["gpu"]),
+    volumes={VOLUME_MOUNT: volume},
+    timeout=int(MODAL_CFG.get("round4_packaging_timeout_s", 14400)),
+    cpu=float(MODAL_CFG["cpu"]),
+    memory=int(MODAL_CFG.get("round4_packaging_memory_mb", 32768)),
+)
+def run_round4_packaging() -> dict:
+    import torch
+
+    from scripts.run_round4_packaging import (
+        run_round4_packaging as run_round4_packaging_script,
+    )
+
+    volume.reload()
+    _link_volume()
+    _configure_model_cache()
+    cache_status = _require_round4_packaging_data()
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available on this Modal worker")
+
+    print(
+        f"Round 4 concentrated packaging & 8x16 starting on {torch.cuda.get_device_name(0)} "
+        f"(vits_cached={cache_status['vits_maps_cached']}, "
+        f"convnext_cached={cache_status['convnext_maps_cached']}, "
+        f"r1_spikes={cache_status['round1_spikes_dir_present']}, "
+        f"r3a_spikes={cache_status['round3a_spikes_dir_present']}, "
+        f"r3a_2x2_spikes={cache_status['round3a_2x2_spikes_dir_present']})",
+        flush=True,
+    )
+    runtime_cfg = _runtime_config("round4_packaging.yaml")
+    prev_cwd = os.getcwd()
+    try:
+        os.chdir(REMOTE_ROOT)
+        summary = run_round4_packaging_script(
+            config_path=runtime_cfg,
+            device="cuda",
+            on_checkpoint=_make_checkpoint_committer("round4_packaging"),
+        )
+    finally:
+        os.chdir(prev_cwd)
+
+    volume.commit()
+    md_path = Path(REMOTE_ROOT) / "results" / "round4" / "ROUND4_PACKAGING.md"
+    json_path = Path(REMOTE_ROOT) / "results" / "round4" / "round4_packaging.json"
+    print("Round 4 concentrated packaging & 8x16 completed.", flush=True)
+    return {
+        "gpu": torch.cuda.get_device_name(0),
+        "status": summary.get("status", "completed"),
+        "n_conditions": len(summary.get("conditions") or {}),
+        "completed_units": summary.get("completed_units", 0),
+        "total_units": summary.get("total_units", 0),
+        "round4_md_written": md_path.is_file(),
+        "round4_json_written": json_path.is_file(),
+    }
+
+
 def _spawn_detached(
     modal_fn: Any,
     fn_name: str,
@@ -1518,6 +1588,16 @@ def main(
             notes=[
                 f"Round 3b memory curve is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
                 "Round 3c will not start from this job.",
+            ],
+        )
+        return
+    if action == "round4_packaging":
+        _spawn_detached(
+            run_round4_packaging,
+            "run_round4_packaging",
+            notes=[
+                f"Round 4 concentrated packaging & 8x16 is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
+                "Writes results/round4/round4_packaging.json and results/round4/ROUND4_PACKAGING.md.",
             ],
         )
         return

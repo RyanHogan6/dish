@@ -85,6 +85,7 @@ def main() -> None:
             "round3a_2x2",
             "round3a_diagnostics",
             "round3_memory",
+            "round4_packaging",
             "all",
         ],
         help="upload data, pull results, or run a milestone on Modal A10",
@@ -128,6 +129,7 @@ def main() -> None:
         "round3a_2x2",
         "round3a_diagnostics",
         "round3_memory",
+        "round4_packaging",
     }:
         command.insert(2, "--detach")
     if args.full:
