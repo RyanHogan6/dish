@@ -25,18 +25,27 @@ from src.data.things_eeg2 import load_things_eeg2
 from src.kagan_pong import run_kagan_comparison
 from src.paper_comparisons import (
     davis_paths_ready,
+    fit_mask_readout,
     guard_no_standins,
+    load_davis_frames,
+    load_davis_masks,
     load_davis_split,
     local_data_status,
+    maps_as_4d,
+    mean_davis_rows,
+    predict_masks,
     reconstruction_targets_from_records,
+    resize_mask,
     score_davis_copy_baseline,
+    score_davis_readout_sequence,
     score_gifford,
     score_li,
     score_song,
+    simulate_condition_spikes,
     things_paths_ready,
 )
 from src.paper_metrics import flatten_window, window_indices
-from src.spatiotemporal import cache_patch_maps
+from src.spatiotemporal import cache_patch_maps, fit_site_pulse_transform
 from src.stimulus import fit_image_transform
 
 
@@ -75,12 +84,14 @@ def _local_maps(config: dict, dataset) -> tuple[np.ndarray, np.ndarray] | None:
     encoder_cfg = config["encoder"]
     train_shape = (
         int(config["dataset"]["n_train_images"]),
-        int(stim["n_sites"]),
+        int(stim["pool_rows"]),
+        int(stim["pool_cols"]),
         int(encoder_cfg["feature_dim"]),
     )
     test_shape = (
         int(config["dataset"]["n_test_images"]),
-        int(stim["n_sites"]),
+        int(stim["pool_rows"]),
+        int(stim["pool_cols"]),
         int(encoder_cfg["feature_dim"]),
     )
     train = cache_patch_maps(
@@ -158,41 +169,173 @@ def run_things(config: dict) -> dict:
         "song": score_song(train_eeg_x, train_x, test_eeg_x, test_x, config),
         "li": score_li(train_x, train_images, test_x, test_images, config),
     }
-    return {
+    payload = {
         "status": "scored_no_dish",
         "fit_split": "train",
         "n_train": int(train_x.shape[0]),
         "n_test": int(test_x.shape[0]),
         "run_dish": bool(config["paper_comparisons"]["run_dish"]),
         "no_dish": no_dish,
-        "note": (
-            "Dish spike scoring uses the same functions once local spikes exist. "
-            "This run scored no-dish features only."
-        ),
     }
+    if not config["paper_comparisons"]["run_dish"]:
+        payload["note"] = "run_dish is false, so only the no-dish control was scored."
+        return payload
+    train_maps_4d = maps_as_4d(train_maps, config)
+    test_maps_4d = maps_as_4d(test_maps, config)
+    pulse_transform = fit_site_pulse_transform(train_maps_4d, config)
+    if pulse_transform.fit_split_ != "train":
+        raise RuntimeError("Pulse transform was not fit on the training split")
+    train_pulses = pulse_transform.transform(train_maps_4d)
+    test_pulses = pulse_transform.transform(test_maps_4d)
+    dish_scores = {}
+    for condition in ("connections_off", "scale_1.00"):
+        train_spikes, train_fire = simulate_condition_spikes(config, train_pulses, condition)
+        test_spikes, test_fire = simulate_condition_spikes(config, test_pulses, condition)
+        dish_scores[condition] = {
+            "train_fire": train_fire,
+            "test_fire": test_fire,
+            "gifford": score_gifford(
+                train_spikes,
+                dataset.train_eeg.data,
+                test_spikes,
+                dataset.test_eeg.data,
+                times,
+                config,
+            ),
+            "song": score_song(train_spikes, train_x, test_spikes, test_x, config),
+            "li": score_li(train_spikes, train_images, test_spikes, test_images, config),
+        }
+    payload["status"] = "scored_dish"
+    payload["connections_off"] = dish_scores["connections_off"]
+    payload["scale_1.00"] = dish_scores["scale_1.00"]
+    payload["note"] = (
+        "No-dish uses image codes. Dish conditions fit every readout on training spikes only."
+    )
+    return payload
+
+
+def _encode_davis_frames(config: dict, paths: list[Path], cache_path: Path) -> np.ndarray:
+    stim = config["stimulus"]
+    encoder_cfg = config["encoder"]
+    expected = (
+        len(paths),
+        int(stim["pool_rows"]),
+        int(stim["pool_cols"]),
+        int(encoder_cfg["feature_dim"]),
+    )
+    if cache_path.is_file():
+        cached = np.load(cache_path)
+        if cached.shape == expected:
+            return cached
+    weights = Path(config["_root"]) / config["encoder"]["checkpoint_path"]
+    env_path = os.environ.get(config["encoder"]["checkpoint_env_var"], "").strip()
+    if not weights.is_file() and not (env_path and Path(env_path).is_file()):
+        raise FileNotFoundError(
+            "DAVIS frames are local, but DINOv3 weights are not. Nothing was downloaded."
+        )
+    from src.encoders.factory import build_encoder
+
+    encoder = build_encoder(config)
+    return cache_patch_maps(
+        cache_path,
+        encoder,
+        paths,
+        expected,
+        int(encoder_cfg["mid_layer_index"]),
+        int(stim["pool_rows"]),
+        int(stim["pool_cols"]),
+    )
+
+
+def _davis_sequence_arrays(
+    config: dict,
+    root: Path,
+    sequence: str,
+    image_set: str,
+    mask_size: int,
+) -> tuple[np.ndarray, np.ndarray, list[np.ndarray]]:
+    frames = load_davis_frames(root, sequence, image_set)
+    masks = load_davis_masks(root, sequence, image_set)
+    if len(frames) != len(masks):
+        raise ValueError(f"{sequence} frame/mask count mismatch")
+    cache = (
+        resolve_path(config, "cache_dir")
+        / "davis"
+        / f"{sequence}_{config['encoder']['cache_filename']}"
+    )
+    maps = _encode_davis_frames(config, frames, cache)
+    small = np.stack([resize_mask(mask, mask_size) for mask in masks], axis=0)
+    return maps, small.astype(np.float64), masks
 
 
 def run_davis(config: dict) -> dict:
     root = Path(config["_root"]) / config["paths"]["davis_dir"]
     split = str(config["paper_comparisons"]["davis_split"])
+    train_split = str(config["paper_comparisons"]["davis_train_split"])
     image_set = str(config["paper_comparisons"]["davis_image_set"])
-    sequences = load_davis_split(root, split)
-    baseline = score_davis_copy_baseline(root, sequences, image_set)
-    return {
+    mask_size = int(config["paper_comparisons"]["davis_mask_size"])
+    eval_sequences = load_davis_split(root, split)
+    baseline = score_davis_copy_baseline(root, eval_sequences, image_set)
+    payload = {
         "status": "scored_copy_first_mask",
         "fit_split": "none_for_copy_baseline",
-        "baseline": {
+        "copy_first_mask": {
             "J": baseline["J"],
             "F": baseline["F"],
             "J_and_F": baseline["J_and_F"],
             "n_sequences": baseline["n_sequences"],
         },
         "published": baseline["published"],
-        "note": (
-            "Copy-first-mask is the semi-supervised DAVIS control. "
-            "A dish mask readout can be fit on training sequences with fit_mask_readout."
-        ),
+        "run_dish": bool(config["paper_comparisons"]["run_dish"]),
     }
+    if not config["paper_comparisons"]["run_dish"]:
+        payload["note"] = "run_dish is false, so only the copy-first-mask control was scored."
+        return payload
+    train_sequences = load_davis_split(root, train_split)
+    train_maps = []
+    train_masks = []
+    for name in train_sequences:
+        maps, small, _ = _davis_sequence_arrays(config, root, name, image_set, mask_size)
+        train_maps.append(maps)
+        train_masks.append(small)
+    train_maps_4d = np.concatenate(train_maps, axis=0)
+    train_mask_flat = np.concatenate(train_masks, axis=0)
+    pulse_transform = fit_site_pulse_transform(train_maps_4d, config)
+    if pulse_transform.fit_split_ != "train":
+        raise RuntimeError("DAVIS pulse transform was not fit on training sequences")
+    train_pulses = pulse_transform.transform(train_maps_4d)
+    dish_scores = {}
+    for condition in ("connections_off", "scale_1.00"):
+        train_spikes, train_fire = simulate_condition_spikes(config, train_pulses, condition)
+        readout = fit_mask_readout(train_spikes, train_mask_flat, config)
+        if readout["fit_split"] != "train":
+            raise RuntimeError("DAVIS mask readout was not fit on training sequences")
+        rows = []
+        fires = []
+        for name in eval_sequences:
+            maps, _, gt_masks = _davis_sequence_arrays(
+                config, root, name, image_set, mask_size
+            )
+            pulses = pulse_transform.transform(maps)
+            spikes, fire = simulate_condition_spikes(config, pulses, condition)
+            pred_small = predict_masks(readout, spikes)
+            row = score_davis_readout_sequence(gt_masks, pred_small)
+            row["sequence"] = name
+            rows.append(row)
+            fires.append(fire)
+        summary = mean_davis_rows(rows)
+        summary["train_fire"] = train_fire
+        summary["eval_fire"] = float(np.mean(fires)) if fires else 0.0
+        summary["fit_split"] = "train"
+        summary["sequences"] = rows
+        dish_scores[condition] = summary
+    payload["status"] = "scored_dish_masks"
+    payload["connections_off"] = dish_scores["connections_off"]
+    payload["scale_1.00"] = dish_scores["scale_1.00"]
+    payload["note"] = (
+        "Copy-first-mask stays the control. Mask readouts fit on DAVIS training sequences only."
+    )
+    return payload
 
 
 def write_report(results_dir: Path, payload: dict) -> None:

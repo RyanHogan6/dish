@@ -26,12 +26,15 @@ from src.paper_comparisons import (
     fit_pixel_reconstructor,
     guard_no_standins,
     local_data_status,
+    maps_as_4d,
     predict_masks,
     reconstruct_images,
+    score_davis_readout_sequence,
     score_davis_sequence,
     score_gifford,
     score_li,
     score_song,
+    simulate_condition_spikes,
 )
 from src.paper_metrics import (
     boundary_f_measure,
@@ -53,6 +56,7 @@ def test_config_stays_local_and_on_things_eeg2():
     assert CONFIG["dataset"]["name"] == "things-eeg2"
     assert CONFIG["paper_comparisons"]["download"] is False
     assert CONFIG["paper_comparisons"]["launch_modal"] is False
+    assert CONFIG["paper_comparisons"]["run_dish"] is True
     assert CONFIG["dish"]["n_pads"] == 64
     source = (ROOT / "scripts" / "run_paper_comparisons.py").read_text(encoding="utf-8")
     lowered = source.lower()
@@ -60,6 +64,11 @@ def test_config_stays_local_and_on_things_eeg2():
     assert "load_digits" not in lowered
     assert "download_data" not in lowered
     assert "run_modal" not in lowered
+    assert "simulate_condition_spikes" in source
+    assert "connections_off" in source
+    assert "scale_1.00" in source
+    assert "fit_mask_readout" in source
+    assert "copy_first_mask" in source
 
 
 def test_local_status_does_not_download():
@@ -229,3 +238,37 @@ def test_kagan_comparison_scores_rally_length_against_random():
     )
     assert random_session["controller"] == "random"
     assert random_session["living_cells"] is False
+
+
+def test_maps_as_4d_accepts_cached_site_maps():
+    maps = np.zeros((3, 8, 384), dtype=np.float32)
+    shaped = maps_as_4d(maps, CONFIG)
+    assert shaped.shape == (3, 2, 4, 384)
+
+
+def test_simulate_condition_spikes_returns_flat_features():
+    rng = np.random.default_rng(0)
+    pulses = rng.uniform(0.0, 1.0, size=(4, 8, 8)).astype(np.float32)
+    off, off_fire = simulate_condition_spikes(CONFIG, pulses, "connections_off")
+    on, on_fire = simulate_condition_spikes(CONFIG, pulses, "scale_1.00")
+    n_neurons = CONFIG["dish"]["grid_rows"] * CONFIG["dish"]["grid_cols"]
+    assert off.shape[0] == 4
+    assert on.shape[0] == 4
+    assert off.shape[1] % n_neurons == 0
+    assert off_fire >= 0.0
+    assert on_fire >= 0.0
+    gifford_x = off
+    assert gifford_x.ndim == 2
+
+
+def test_davis_readout_keeps_given_first_frame():
+    masks = []
+    for offset in range(3):
+        mask = np.zeros((8, 8), dtype=bool)
+        mask[1 + offset : 4 + offset, 1:4] = True
+        masks.append(mask)
+    pred_small = np.zeros((3, 4, 4), dtype=bool)
+    scores = score_davis_readout_sequence(masks, pred_small)
+    assert scores["n_frames"] == 2
+    first = score_davis_sequence(masks, [masks[0], masks[0], masks[0]])
+    assert first["n_frames"] == 2

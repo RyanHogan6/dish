@@ -117,7 +117,8 @@ dish:
 paper_comparisons:
   download: false
   launch_modal: false
-  run_dish: false
+  run_dish: true
+  davis_train_split: train
   conditions:
     - no_dish
     - connections_off

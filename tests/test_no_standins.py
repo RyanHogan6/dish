@@ -152,6 +152,7 @@ def test_paper_comparisons_config_uses_things_eeg2_and_stays_local():
     assert config["encoder"]["name"] == "dinov3"
     assert config["paper_comparisons"]["download"] is False
     assert config["paper_comparisons"]["launch_modal"] is False
+    assert config["paper_comparisons"]["run_dish"] is True
     source = (ROOT / "scripts" / "run_paper_comparisons.py").read_text(encoding="utf-8")
     lowered = source.lower()
     assert "mnist" not in lowered

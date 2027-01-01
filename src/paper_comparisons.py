@@ -6,6 +6,7 @@ readouts fit on training photographs or DAVIS training sequences only.
 
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 from typing import Any
 
@@ -399,3 +400,94 @@ def identity_gallery(features: np.ndarray) -> np.ndarray:
 
 def reconstruction_targets_from_records(records: list[Any], size: int) -> np.ndarray:
     return load_grayscale_images([Path(record.path) for record in records], size)
+
+
+def maps_as_4d(maps: np.ndarray, config: dict[str, Any]) -> np.ndarray:
+    values = np.asarray(maps)
+    rows = int(config["stimulus"]["pool_rows"])
+    cols = int(config["stimulus"]["pool_cols"])
+    dim = int(config["encoder"]["feature_dim"])
+    if values.ndim == 4:
+        return values
+    if values.ndim == 3 and values.shape[1] == rows * cols:
+        return values.reshape(values.shape[0], rows, cols, values.shape[2])
+    if values.ndim == 2:
+        return values.reshape(values.shape[0], rows, cols, dim)
+    raise ValueError(f"Cannot reshape maps {values.shape} to a site grid")
+
+
+def flatten_spikes(spikes: np.ndarray) -> np.ndarray:
+    values = np.asarray(spikes, dtype=np.float64)
+    return values.reshape(values.shape[0], -1)
+
+
+def dish_config_for_condition(config: dict[str, Any], condition: str) -> dict[str, Any]:
+    if condition not in {"connections_off", "scale_1.00"}:
+        raise ValueError(f"Unknown dish condition {condition}")
+    cfg = copy.deepcopy(config)
+    cfg["dish"] = dict(config["dish"])
+    if condition == "connections_off":
+        cfg["dish"]["recurrent"] = False
+        cfg["dish"]["recurrent_scale"] = 1.0
+    else:
+        cfg["dish"]["recurrent"] = True
+        cfg["dish"]["recurrent_scale"] = 1.0
+    return cfg
+
+
+def simulate_condition_spikes(
+    config: dict[str, Any],
+    pulses: np.ndarray,
+    condition: str,
+) -> tuple[np.ndarray, float]:
+    from src.round3a import simulate_dish_binned
+
+    spikes, fire = simulate_dish_binned(
+        dish_config_for_condition(config, condition),
+        np.asarray(pulses, dtype=np.float32),
+        list(config["stimulus"]["stim_pad_indices"]),
+        record_mode=str(config["dish"].get("record_mode", "both")),
+        device=str(config["encoder"].get("device", "auto")),
+    )
+    return flatten_spikes(spikes), float(fire)
+
+
+def load_davis_frames(
+    davis_root: Path,
+    sequence: str,
+    image_set: str,
+) -> list[Path]:
+    folder = davis_root / "JPEGImages" / image_set / sequence
+    if not folder.is_dir():
+        raise FileNotFoundError(f"DAVIS frames missing: {folder}")
+    paths = sorted(
+        p for p in folder.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png"}
+    )
+    if not paths:
+        raise ValueError(f"No DAVIS frames in {folder}")
+    return paths
+
+
+def upsample_mask(mask: np.ndarray, shape: tuple[int, int]) -> np.ndarray:
+    image = Image.fromarray(np.asarray(mask).astype(np.uint8) * 255)
+    resized = image.resize((shape[1], shape[0]), resample=Image.NEAREST)
+    return np.array(resized) > 127
+
+
+def score_davis_readout_sequence(
+    gt_masks: list[np.ndarray],
+    pred_small: np.ndarray,
+) -> dict[str, float]:
+    pred_masks = [np.asarray(gt_masks[0]).astype(bool)]
+    for index in range(1, len(gt_masks)):
+        pred_masks.append(upsample_mask(pred_small[index], gt_masks[index].shape))
+    return score_davis_sequence(gt_masks, pred_masks)
+
+
+def mean_davis_rows(rows: list[dict[str, Any]]) -> dict[str, float]:
+    return {
+        "J": float(np.mean([row["J"] for row in rows])),
+        "F": float(np.mean([row["F"] for row in rows])),
+        "J_and_F": float(np.mean([row["J_and_F"] for row in rows])),
+        "n_sequences": len(rows),
+    }
