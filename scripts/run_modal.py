@@ -87,6 +87,7 @@ def main() -> None:
             "round3_memory",
             "round4_packaging",
             "category_benchmark",
+            "recurrence_study",
             "all",
         ],
         help="upload data, pull results, or run a milestone on Modal A10",
@@ -132,6 +133,7 @@ def main() -> None:
         "round3_memory",
         "round4_packaging",
         "category_benchmark",
+        "recurrence_study",
     }:
         command.insert(2, "--detach")
     if args.full:

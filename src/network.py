@@ -36,6 +36,7 @@ class DishConfig:
     seed: int
     noise_seed: int | None = None
     recurrent: bool = True
+    recurrent_scale: float = 1.0
     membrane_noise: bool = True
     pulse_mode: str = "poisson"
     membrane_noise_scale: float = 1.0
@@ -72,6 +73,7 @@ def dish_config_from_yaml(config: dict[str, Any]) -> DishConfig:
             None if config.get("noise_seed") is None else int(config["noise_seed"])
         ),
         recurrent=bool(d.get("recurrent", True)),
+        recurrent_scale=float(d.get("recurrent_scale", 1.0)),
         membrane_noise=bool(d.get("membrane_noise", True)),
         pulse_mode=str(d.get("pulse_mode", "poisson")),
         membrane_noise_scale=float(d.get("membrane_noise_scale", 1.0)),
@@ -120,6 +122,11 @@ class SimulatedDish:
         mags = rng.uniform(0.5, 1.5, size=(n, n))
         signs = np.where(self.is_exc, config.w_exc, -config.w_inh)[:, None]
         self.W = (mask * mags * signs).astype(F32)
+        scale = float(config.recurrent_scale)
+        if not np.isfinite(scale) or scale < 0.0:
+            raise ValueError(f"recurrent_scale must be a finite value >= 0, got {scale}")
+        if scale != 1.0:
+            self.W = (self.W * F32(scale)).astype(F32)
         if not config.recurrent:
             self.W = np.zeros_like(self.W)
 
