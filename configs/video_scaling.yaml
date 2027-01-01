@@ -190,11 +190,11 @@ video_scaling:
       n_neurons: 16384
       grid_rows: 128
       grid_cols: 128
-  # This run scores only N=4096. N=256 is calibrated as the unscored
-  # failed baseline. 8192 and 16384 stay defined and are not run.
-  calibration_sizes: [256, 4096]
-  score_sizes: [4096]
-  allow_failed_sizes: [256, 4096]
+  # This run scores only N=8192. N=256 is calibrated as the unscored
+  # failed baseline. 4096, 16384, and the other defined sizes are not run.
+  calibration_sizes: [256, 8192]
+  score_sizes: [8192]
+  allow_failed_sizes: [256, 8192]
   w_inh_grid: [4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, 32.0, 40.0, 48.0, 64.0, 80.0, 96.0]
   frac_exc_fallback: 0.75
   fire_min: 0.15
@@ -210,8 +210,8 @@ video_scaling:
   small_n: [256, 512]
   wiring_seeds: [0, 1, 2]
   fallback_wiring_seeds_large_n: [0]
-  hard_stop_seconds: 10800
-  hard_stop_usd: 3.00
+  hard_stop_seconds: 14400
+  hard_stop_usd: 4.00
   memory_limit_bytes: 17179869184
   smoke_clips: 32
   batch_size_fallback: 64

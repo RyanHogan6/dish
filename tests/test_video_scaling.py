@@ -131,18 +131,18 @@ def test_every_scored_size_must_calibrate_before_scoring():
     settings = scaling_settings(CONFIG)
     configured = [int(size["n_neurons"]) for size in settings["sizes"]]
     assert configured == [256, 512, 1024, 2048, 4096, 8192, 16384]
-    assert sizes_requiring_calibration(settings) == [256, 4096]
-    assert settings["calibration_sizes"] == [256, 4096]
-    assert sizes_to_score(settings) == [4096]
+    assert sizes_requiring_calibration(settings) == [256, 8192]
+    assert settings["calibration_sizes"] == [256, 8192]
+    assert sizes_to_score(settings) == [8192]
     assert sizes_required_to_pass(settings) == []
-    assert settings["allow_failed_sizes"] == [256, 4096]
+    assert settings["allow_failed_sizes"] == [256, 8192]
     assert 256 not in sizes_to_score(settings)
-    assert 8192 not in sizes_to_score(settings)
+    assert 4096 not in sizes_to_score(settings)
     assert 16384 not in sizes_to_score(settings)
-    assert 8192 not in sizes_requiring_calibration(settings)
+    assert 4096 not in sizes_requiring_calibration(settings)
     assert 16384 not in sizes_requiring_calibration(settings)
-    assert settings["hard_stop_seconds"] == 10800
-    assert settings["hard_stop_usd"] == 3.00
+    assert settings["hard_stop_seconds"] == 14400
+    assert settings["hard_stop_usd"] == 4.00
     assert 32768 not in configured
     assert 65536 not in configured
 
@@ -188,8 +188,8 @@ def test_shared_choice_requires_every_scored_size():
     choice = choose_inhibition(per_size, settings)
     assert choice["mode"] == "per_size"
     assert choice["shared_w_inh"] is None
-    assert choice["w_inh_by_n"]["4096"] is None
-    assert 8192 not in choice["w_inh_by_n"]
+    assert choice["w_inh_by_n"]["8192"] is None
+    assert 4096 not in choice["w_inh_by_n"]
     assert 16384 not in choice["w_inh_by_n"]
 
 
@@ -197,14 +197,14 @@ def test_failed_256_does_not_block_larger_sheet_scoring():
     settings = scaling_settings(CONFIG)
     per_size = {
         256: {"trials": [{"w_inh": 32.0, "passed": False}], "w_inh": None, "passed": False},
-        4096: {"trials": [{"w_inh": 16.0, "passed": True}], "w_inh": 16.0, "passed": True},
+        8192: {"trials": [{"w_inh": 16.0, "passed": True}], "w_inh": 16.0, "passed": True},
     }
     choice = choose_inhibition(per_size, settings)
     assert choice["w_inh_by_n"]["256"] is None
-    assert choice["w_inh_by_n"]["4096"] == 16.0
+    assert choice["w_inh_by_n"]["8192"] == 16.0
     assert missing_required_calibrations(choice, per_size, settings) == []
-    assert sizes_to_score(settings) == [4096]
-    assert 8192 not in sizes_to_score(settings)
+    assert sizes_to_score(settings) == [8192]
+    assert 4096 not in sizes_to_score(settings)
     assert 16384 not in sizes_to_score(settings)
 
 
