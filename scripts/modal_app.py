@@ -671,6 +671,59 @@ def _require_round3a_data() -> dict[str, bool]:
     }
 
 
+def _require_category_benchmark_data() -> dict[str, bool]:
+    extracted = Path(VOLUME_MOUNT) / "data" / "extracted"
+    raw = Path(VOLUME_MOUNT) / "data" / "raw"
+    weights = Path(VOLUME_MOUNT) / "data" / "weights"
+    cache_dir = Path(VOLUME_MOUNT) / "data" / "cache"
+    results_dir = Path(VOLUME_MOUNT) / "results"
+    needed = [
+        extracted / "training_images",
+        raw / "image_metadata.npy",
+        weights / "dinov3_vits16_pretrain_lvd1689m-08c60483.pth",
+    ]
+    missing = [str(path) for path in needed if not path.exists()]
+    if missing:
+        raise FileNotFoundError(
+            "Modal volume is missing THINGS-EEG2 files required for the category benchmark. "
+            "Run: python3 scripts/run_modal.py upload\n"
+            + "\n".join(missing)
+        )
+    train_maps = cache_dir / "train_dinov3_vits16_mid7_pool2x4.npy"
+    pixel_cache = results_dir / "vae_cache" / "train_64.npy"
+    return {
+        "vits_maps_cached": train_maps.is_file(),
+        "pixel_64_cached": pixel_cache.is_file(),
+    }
+
+
+def _require_recurrence_study_data() -> dict[str, bool]:
+    _require_remote_data()
+    vol = Path(VOLUME_MOUNT)
+    extracted = vol / "data" / "extracted"
+    needed: list[Path] = []
+    for index in range(1, 11):
+        subject = f"sub-{index:02d}"
+        needed.append(extracted / subject / "preprocessed_eeg_training.npy")
+        needed.append(extracted / subject / "preprocessed_eeg_test.npy")
+    missing = [str(path) for path in needed if not path.exists()]
+    if missing:
+        raise FileNotFoundError(
+            "Modal volume is missing required recurrence-study EEG files:\n"
+            + "\n".join(missing)
+        )
+    cache_dir = vol / "data" / "cache"
+    train_maps = cache_dir / "train_dinov3_vits16_mid7_pool2x4.npy"
+    test_maps = cache_dir / "test_dinov3_vits16_mid7_pool2x4.npy"
+    r1_spikes = vol / "results" / "round1" / "spikes"
+    r3a_spikes = vol / "results" / "round3" / "round3a_spikes"
+    return {
+        "vits_maps_cached": train_maps.is_file() and test_maps.is_file(),
+        "round1_spikes_dir_present": r1_spikes.is_dir(),
+        "round3a_spikes_dir_present": r3a_spikes.is_dir(),
+    }
+
+
 def _require_round3a_2x2_data() -> dict[str, bool]:
     status = _require_round3a_data()
     carry_path = Path(VOLUME_MOUNT) / "results" / "round3" / "round3a_carry.json"
@@ -681,6 +734,18 @@ def _require_round3a_2x2_data() -> dict[str, bool]:
             + str(carry_path)
         )
     status["round3a_carry_present"] = True
+    return status
+
+
+def _require_round4_packaging_data() -> dict[str, bool]:
+    status = _require_round3a_data()
+    vol = Path(VOLUME_MOUNT)
+    status["round3a_spikes_dir_present"] = (
+        vol / "results" / "round3" / "round3a_spikes"
+    ).is_dir()
+    status["round3a_2x2_spikes_dir_present"] = (
+        vol / "results" / "round3" / "round3a_2x2_spikes"
+    ).is_dir()
     return status
 
 
@@ -1297,6 +1362,181 @@ def run_round3a_2x2() -> dict:
     image=image,
     gpu=str(MODAL_CFG["gpu"]),
     volumes={VOLUME_MOUNT: volume},
+    timeout=int(MODAL_CFG.get("round3a_diagnostics_timeout_s", 14400)),
+    cpu=float(MODAL_CFG["cpu"]),
+    memory=int(MODAL_CFG.get("round3a_diagnostics_memory_mb", 32768)),
+)
+def run_round3a_diagnostics() -> dict:
+    import torch
+
+    from scripts.run_round3a_diagnostics import (
+        run_round3a_diagnostics as run_round3a_diagnostics_script,
+    )
+
+    volume.reload()
+    _link_volume()
+    _configure_model_cache()
+    cache_status = _require_round3a_data()
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available on this Modal worker")
+
+    print(
+        f"Round 3a diagnostics starting on {torch.cuda.get_device_name(0)} "
+        f"(vits_cached={cache_status['vits_maps_cached']}, "
+        f"convnext_cached={cache_status['convnext_maps_cached']}, "
+        f"r1_spikes={cache_status['round1_spikes_dir_present']}, "
+        f"r1_summary={cache_status['round1_summary_present']})",
+        flush=True,
+    )
+    runtime_cfg = _runtime_config("round3a_diagnostics.yaml")
+    prev_cwd = os.getcwd()
+    try:
+        os.chdir(REMOTE_ROOT)
+        summary = run_round3a_diagnostics_script(
+            config_path=runtime_cfg,
+            device="cuda",
+            on_checkpoint=_make_checkpoint_committer("round3a_diagnostics"),
+        )
+    finally:
+        os.chdir(prev_cwd)
+
+    volume.commit()
+    report_path = Path(REMOTE_ROOT) / "results" / "round3" / "DIAGNOSTICS.md"
+    json_path = Path(REMOTE_ROOT) / "results" / "round3" / "round3a_diagnostics.json"
+    print("Round 3a diagnostics completed.", flush=True)
+    return {
+        "gpu": torch.cuda.get_device_name(0),
+        "status": summary.get("status", "completed"),
+        "n_conditions": len(summary.get("conditions", {})),
+        "completed_units": summary.get("completed_units", 0),
+        "total_units": summary.get("total_units", 0),
+        "diagnostics_md_written": report_path.is_file(),
+        "diagnostics_json_written": json_path.is_file(),
+    }
+
+
+@app.function(
+    image=image,
+    gpu=str(MODAL_CFG["gpu"]),
+    volumes={VOLUME_MOUNT: volume},
+    timeout=int(MODAL_CFG.get("category_benchmark_timeout_s", 3600)),
+    cpu=float(MODAL_CFG["cpu"]),
+    memory=int(MODAL_CFG.get("category_benchmark_memory_mb", 32768)),
+)
+def run_category_benchmark() -> dict:
+    import torch
+
+    from scripts.run_category_benchmark import (
+        run_category_benchmark as run_category_benchmark_script,
+    )
+
+    volume.reload()
+    _link_volume()
+    _configure_model_cache()
+    cache_status = _require_category_benchmark_data()
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available on this Modal worker")
+
+    print(
+        f"Category-recognition benchmark starting on {torch.cuda.get_device_name(0)} "
+        f"(vits_cached={cache_status['vits_maps_cached']}, "
+        f"pixel_64_cached={cache_status['pixel_64_cached']})",
+        flush=True,
+    )
+    runtime_cfg = _runtime_config("category_benchmark.yaml")
+    prev_cwd = os.getcwd()
+    try:
+        os.chdir(REMOTE_ROOT)
+        summary = run_category_benchmark_script(
+            config_path=runtime_cfg,
+            device="cuda",
+            on_checkpoint=_make_checkpoint_committer("category_benchmark"),
+        )
+    finally:
+        os.chdir(prev_cwd)
+
+    volume.commit()
+    report_path = Path(REMOTE_ROOT) / "results" / "category_benchmark" / "CATEGORY_BENCHMARK.md"
+    summary_path = Path(REMOTE_ROOT) / "results" / "category_benchmark" / "category_benchmark.json"
+    print("Category-recognition benchmark completed.", flush=True)
+    return {
+        "gpu": torch.cuda.get_device_name(0),
+        "status": summary.get("status", "completed"),
+        "completed_units": summary.get("completed_units", 0),
+        "total_units": summary.get("total_units", 0),
+        "report_written": report_path.is_file(),
+        "summary_json_written": summary_path.is_file(),
+        "output_dir": "results/category_benchmark",
+    }
+
+
+@app.function(
+    image=image,
+    gpu=str(MODAL_CFG["gpu"]),
+    volumes={VOLUME_MOUNT: volume},
+    timeout=int(MODAL_CFG.get("recurrence_study_timeout_s", 7200)),
+    cpu=float(MODAL_CFG["cpu"]),
+    memory=int(MODAL_CFG.get("recurrence_study_memory_mb", 32768)),
+)
+def run_recurrence_study() -> dict:
+    import torch
+
+    from scripts.run_recurrence_study import (
+        run_recurrence_study as run_recurrence_study_script,
+    )
+
+    volume.reload()
+    _link_volume()
+    _configure_model_cache()
+    cache_status = _require_recurrence_study_data()
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available on this Modal worker")
+
+    print(
+        f"Dish recurrence study starting on {torch.cuda.get_device_name(0)} "
+        f"(vits_cached={cache_status['vits_maps_cached']}, "
+        f"r1_spikes={cache_status['round1_spikes_dir_present']}, "
+        f"r3a_spikes={cache_status['round3a_spikes_dir_present']})",
+        flush=True,
+    )
+    runtime_cfg = _runtime_config("recurrence_study.yaml")
+    prev_cwd = os.getcwd()
+    try:
+        os.chdir(REMOTE_ROOT)
+        summary = run_recurrence_study_script(
+            config_path=runtime_cfg,
+            device="cuda",
+            on_checkpoint=_make_checkpoint_committer("recurrence_study"),
+        )
+    finally:
+        os.chdir(prev_cwd)
+
+    volume.commit()
+    report_path = Path(REMOTE_ROOT) / "results" / "recurrence" / "RECURRENCE.md"
+    summary_path = Path(REMOTE_ROOT) / "results" / "recurrence" / "recurrence_study.json"
+    print("Dish recurrence study completed.", flush=True)
+    strengths = summary.get("strengths") or {}
+    return {
+        "gpu": torch.cuda.get_device_name(0),
+        "status": summary.get("status", "completed"),
+        "no_dish_mean_eeg_r": summary.get("no_dish_mean_eeg_r"),
+        "scale_1_00_mean_eeg_r": (strengths.get("scale_1.00") or {}).get("mean_eeg_r"),
+        "connections_off_mean_eeg_r": (strengths.get("connections_off") or {}).get(
+            "mean_eeg_r"
+        ),
+        "completed_units": summary.get("completed_units", 0),
+        "total_units": summary.get("total_units", 0),
+        "seconds": summary.get("seconds"),
+        "gpu_cost_usd": summary.get("gpu_cost_usd"),
+        "report_written": report_path.is_file(),
+        "summary_json_written": summary_path.is_file(),
+    }
+
+
+@app.function(
+    image=image,
+    gpu=str(MODAL_CFG["gpu"]),
+    volumes={VOLUME_MOUNT: volume},
     timeout=int(MODAL_CFG.get("round3_memory_timeout_s", MODAL_CFG["timeout_s"])),
     cpu=float(MODAL_CFG["cpu"]),
     memory=int(MODAL_CFG.get("round3_memory_memory_mb", MODAL_CFG["memory_mb"])),
@@ -1347,6 +1587,64 @@ def run_round3_memory() -> dict:
         "completed_blocks": report.get("completed_blocks", 0),
         "total_blocks": report.get("total_blocks", 0),
         "gate3b_written": gate_path.is_file(),
+    }
+
+
+@app.function(
+    image=image,
+    gpu=str(MODAL_CFG["gpu"]),
+    volumes={VOLUME_MOUNT: volume},
+    timeout=int(MODAL_CFG.get("round4_packaging_timeout_s", 14400)),
+    cpu=float(MODAL_CFG["cpu"]),
+    memory=int(MODAL_CFG.get("round4_packaging_memory_mb", 32768)),
+)
+def run_round4_packaging() -> dict:
+    import torch
+
+    from scripts.run_round4_packaging import (
+        run_round4_packaging as run_round4_packaging_script,
+    )
+
+    volume.reload()
+    _link_volume()
+    _configure_model_cache()
+    cache_status = _require_round4_packaging_data()
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available on this Modal worker")
+
+    print(
+        f"Round 4 concentrated packaging & 8x16 starting on {torch.cuda.get_device_name(0)} "
+        f"(vits_cached={cache_status['vits_maps_cached']}, "
+        f"convnext_cached={cache_status['convnext_maps_cached']}, "
+        f"r1_spikes={cache_status['round1_spikes_dir_present']}, "
+        f"r3a_spikes={cache_status['round3a_spikes_dir_present']}, "
+        f"r3a_2x2_spikes={cache_status['round3a_2x2_spikes_dir_present']})",
+        flush=True,
+    )
+    runtime_cfg = _runtime_config("round4_packaging.yaml")
+    prev_cwd = os.getcwd()
+    try:
+        os.chdir(REMOTE_ROOT)
+        summary = run_round4_packaging_script(
+            config_path=runtime_cfg,
+            device="cuda",
+            on_checkpoint=_make_checkpoint_committer("round4_packaging"),
+        )
+    finally:
+        os.chdir(prev_cwd)
+
+    volume.commit()
+    md_path = Path(REMOTE_ROOT) / "results" / "round4" / "ROUND4_PACKAGING.md"
+    json_path = Path(REMOTE_ROOT) / "results" / "round4" / "round4_packaging.json"
+    print("Round 4 concentrated packaging & 8x16 completed.", flush=True)
+    return {
+        "gpu": torch.cuda.get_device_name(0),
+        "status": summary.get("status", "completed"),
+        "n_conditions": len(summary.get("conditions") or {}),
+        "completed_units": summary.get("completed_units", 0),
+        "total_units": summary.get("total_units", 0),
+        "round4_md_written": md_path.is_file(),
+        "round4_json_written": json_path.is_file(),
     }
 
 
@@ -1444,6 +1742,16 @@ def main(
             ],
         )
         return
+    if action == "round3a_diagnostics":
+        _spawn_detached(
+            run_round3a_diagnostics,
+            "run_round3a_diagnostics",
+            notes=[
+                f"Round 3a diagnostics is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
+                "Writes results/round3/round3a_diagnostics.json and results/round3/DIAGNOSTICS.md.",
+            ],
+        )
+        return
     if action == "round3_memory":
         _spawn_detached(
             run_round3_memory,
@@ -1451,6 +1759,36 @@ def main(
             notes=[
                 f"Round 3b memory curve is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
                 "Round 3c will not start from this job.",
+            ],
+        )
+        return
+    if action == "round4_packaging":
+        _spawn_detached(
+            run_round4_packaging,
+            "run_round4_packaging",
+            notes=[
+                f"Round 4 concentrated packaging & 8x16 is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
+                "Writes results/round4/round4_packaging.json and results/round4/ROUND4_PACKAGING.md.",
+            ],
+        )
+        return
+    if action == "category_benchmark":
+        _spawn_detached(
+            run_category_benchmark,
+            "run_category_benchmark",
+            notes=[
+                f"Category-recognition benchmark is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
+                "Writes results/category_benchmark/category_benchmark.json and results/category_benchmark/CATEGORY_BENCHMARK.md.",
+            ],
+        )
+        return
+    if action == "recurrence_study":
+        _spawn_detached(
+            run_recurrence_study,
+            "run_recurrence_study",
+            notes=[
+                f"Dish recurrence study is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
+                "Writes results/recurrence/recurrence_study.json and results/recurrence/RECURRENCE.md.",
             ],
         )
         return
