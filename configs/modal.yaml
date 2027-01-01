@@ -11,12 +11,14 @@ timeout_s: 14400
 round1_timeout_s: 86400
 round2_timeout_s: 28800
 round3a_timeout_s: 28800
+round3a_diagnostics_timeout_s: 14400
 round3_memory_timeout_s: 14400
 cpu: 4.0
 memory_mb: 16384
 round1_memory_mb: 32768
 round2_memory_mb: 32768
 round3a_memory_mb: 32768
+round3a_diagnostics_memory_mb: 32768
 round3_memory_memory_mb: 16384
 encoder_batch_size: 64
 remote_root: /root/dish
