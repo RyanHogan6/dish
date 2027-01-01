@@ -17,10 +17,13 @@ from src.video_scaling import (
     apply_sheet,
     choose_inhibition,
     measure_wiring,
+    missing_required_calibrations,
     render_scaling_markdown,
     run_video_scaling_from_pulses,
     scaling_settings,
+    sizes_required_to_pass,
     sizes_requiring_calibration,
+    sizes_to_score,
 )
 
 CONFIG = load_config(ROOT / "configs" / "video_scaling.yaml")
@@ -119,10 +122,14 @@ def test_inhibition_grid_extends_above_twelve():
 
 def test_every_scored_size_must_calibrate_before_scoring():
     settings = scaling_settings(CONFIG)
-    scored = [int(size["n_neurons"]) for size in settings["sizes"]]
-    assert scored == [256, 512, 1024, 2048]
-    assert sizes_requiring_calibration(settings) == scored
-    assert settings["calibration_sizes"] == scored
+    configured = [int(size["n_neurons"]) for size in settings["sizes"]]
+    assert configured == [256, 512, 1024, 2048]
+    assert sizes_requiring_calibration(settings) == configured
+    assert settings["calibration_sizes"] == configured
+    assert sizes_to_score(settings) == [512, 1024, 2048]
+    assert sizes_required_to_pass(settings) == [512, 1024, 2048]
+    assert settings["allow_failed_sizes"] == [256]
+    assert 256 not in sizes_to_score(settings)
 
 
 def test_shared_inhibition_choice_uses_smallest_passing_gain():
@@ -132,6 +139,8 @@ def test_shared_inhibition_choice_uses_smallest_passing_gain():
         {"name": "n512", "n_neurons": 512, "grid_rows": 16, "grid_cols": 32},
     ]
     settings["calibration_sizes"] = [256, 512]
+    settings["score_sizes"] = [256, 512]
+    settings["allow_failed_sizes"] = []
     per_size = {
         256: {
             "trials": [
@@ -166,6 +175,24 @@ def test_shared_choice_requires_every_scored_size():
     assert choice["shared_w_inh"] is None
     assert choice["w_inh_by_n"]["1024"] is None
     assert choice["w_inh_by_n"]["2048"] is None
+
+
+def test_failed_256_does_not_block_larger_sheet_scoring():
+    settings = scaling_settings(CONFIG)
+    per_size = {
+        256: {"trials": [{"w_inh": 32.0, "passed": False}], "w_inh": None, "passed": False},
+        512: {"trials": [{"w_inh": 12.0, "passed": True}], "w_inh": 12.0, "passed": True},
+        1024: {"trials": [{"w_inh": 10.0, "passed": True}, {"w_inh": 12.0, "passed": True}], "w_inh": 10.0, "passed": True},
+        2048: {"trials": [{"w_inh": 10.0, "passed": True}, {"w_inh": 12.0, "passed": True}], "w_inh": 10.0, "passed": True},
+    }
+    choice = choose_inhibition(per_size, settings)
+    assert choice["w_inh_by_n"]["256"] is None
+    assert choice["w_inh_by_n"]["512"] == 12.0
+    assert missing_required_calibrations(choice, per_size, settings) == []
+    blocked = dict(per_size)
+    blocked[1024] = {"trials": [{"w_inh": 10.0, "passed": False}], "w_inh": None, "passed": False}
+    blocked_choice = choose_inhibition(blocked, settings)
+    assert 1024 in missing_required_calibrations(blocked_choice, blocked, settings)
 
 
 def test_calibration_markdown_includes_trial_fires():
@@ -203,6 +230,11 @@ def test_calibration_markdown_includes_trial_fires():
     assert "1.0700" in text
     assert "9.3800" in text
     assert "36.0" in text
+    skipped = dict(report)
+    skipped["skipped_sizes"] = {"256": {"reason": "calibration_failed"}}
+    skipped_text = render_scaling_markdown(skipped)
+    assert "## Skipped sizes" in skipped_text
+    assert "Task A/B were not scored" in skipped_text
 
 
 def test_scaling_smoke_writes_separate_report(tmp_path):
@@ -219,6 +251,8 @@ def test_scaling_smoke_writes_separate_report(tmp_path):
         {"name": "n256", "n_neurons": 256, "grid_rows": 16, "grid_cols": 16}
     ]
     cfg["video_scaling"]["calibration_sizes"] = [256]
+    cfg["video_scaling"]["score_sizes"] = [256]
+    cfg["video_scaling"]["allow_failed_sizes"] = []
     cfg["video_scaling"]["w_inh_grid"] = [4.0]
     cfg["video_scaling"]["calibration_clips"] = 8
     cfg["video_scaling"]["wiring_seeds"] = [0]

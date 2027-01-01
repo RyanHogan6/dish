@@ -43,11 +43,21 @@ def scaling_settings(config: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("video_scaling.sizes must list the sheet geometries")
     fire_min = float(raw.get("fire_min", HEALTHY_FIRE[0]))
     fire_max = float(raw.get("fire_max", HEALTHY_FIRE[1]))
-    return {
+    present = {int(size["n_neurons"]) for size in sizes}
+    listed_scores = [
+        int(n)
+        for n in raw.get(
+            "score_sizes",
+            [int(size["n_neurons"]) for size in sizes],
+        )
+    ]
+    settings = {
         "sizes": sizes,
         "calibration_sizes": [
             int(n) for n in raw.get("calibration_sizes", [int(size["n_neurons"]) for size in sizes])
         ],
+        "score_sizes": [n for n in listed_scores if n in present],
+        "allow_failed_sizes": [int(n) for n in raw.get("allow_failed_sizes", [])],
         "w_inh_grid": [
             float(v)
             for v in raw.get(
@@ -84,6 +94,7 @@ def scaling_settings(config: dict[str, Any]) -> dict[str, Any]:
         "smoke_clips": int(raw.get("smoke_clips", 32)),
         "batch_size_fallback": int(raw.get("batch_size_fallback", 64)),
     }
+    return settings
 
 
 def size_by_neurons(settings: dict[str, Any], n_neurons: int) -> dict[str, Any]:
@@ -312,7 +323,7 @@ def calibrate_inhibition_at_size(
 
 
 def sizes_requiring_calibration(settings: dict[str, Any]) -> list[int]:
-    """Every scored sheet size must calibrate before Task A/B scoring."""
+    """Every configured sheet size is calibrated, including a failed baseline."""
     scored = [int(size["n_neurons"]) for size in settings["sizes"]]
     listed = [int(n) for n in settings.get("calibration_sizes") or scored]
     ordered: list[int] = []
@@ -322,33 +333,61 @@ def sizes_requiring_calibration(settings: dict[str, Any]) -> list[int]:
     return ordered
 
 
+def sizes_to_score(settings: dict[str, Any]) -> list[int]:
+    """Sizes that may receive Task A/B scores after a passing calibration."""
+    present = [int(size["n_neurons"]) for size in settings["sizes"]]
+    listed = [int(n) for n in settings.get("score_sizes") or present]
+    return [n for n in listed if n in present]
+
+
+def sizes_required_to_pass(settings: dict[str, Any]) -> list[int]:
+    """A scored size must calibrate. A failed baseline may be recorded and skipped."""
+    allowed_fail = {int(n) for n in settings.get("allow_failed_sizes") or []}
+    return [n for n in sizes_to_score(settings) if n not in allowed_fail]
+
+
+def missing_required_calibrations(
+    inhibition: dict[str, Any],
+    calibration: dict[int, dict[str, Any]],
+    settings: dict[str, Any],
+) -> list[int]:
+    missing = []
+    for n in sizes_required_to_pass(settings):
+        if inhibition.get("w_inh_by_n", {}).get(str(n)) is None or int(n) not in calibration:
+            missing.append(int(n))
+    return missing
+
+
 def choose_inhibition(
     per_size: dict[int, dict[str, Any]],
     settings: dict[str, Any],
 ) -> dict[str, Any]:
-    cal_sizes = sizes_requiring_calibration(settings)
+    score_sizes = sizes_to_score(settings) or sizes_requiring_calibration(settings)
+    recorded = sizes_requiring_calibration(settings)
     shared = None
-    if all(n in per_size for n in cal_sizes):
+    if score_sizes and all(n in per_size for n in score_sizes):
         for w_inh in settings["w_inh_grid"]:
             if all(
                 any(
                     abs(float(trial["w_inh"]) - float(w_inh)) < 1e-9 and trial["passed"]
                     for trial in per_size[n]["trials"]
                 )
-                for n in cal_sizes
+                for n in score_sizes
             ):
                 shared = float(w_inh)
                 break
-    if shared is not None:
-        return {
-            "mode": "shared",
-            "w_inh_by_n": {str(n): shared for n in cal_sizes},
-            "shared_w_inh": shared,
-        }
     by_n = {}
-    for n in cal_sizes:
+    for n in recorded:
         row = per_size.get(n) or {}
         by_n[str(n)] = row.get("w_inh")
+    if shared is not None:
+        for n in score_sizes:
+            by_n[str(n)] = shared
+        return {
+            "mode": "shared",
+            "w_inh_by_n": by_n,
+            "shared_w_inh": shared,
+        }
     return {"mode": "per_size", "w_inh_by_n": by_n, "shared_w_inh": None}
 
 
@@ -473,6 +512,32 @@ def evaluate_scaling_checks(report: dict[str, Any]) -> dict[str, Any]:
             }
         )
 
+    calibration = report.get("calibration") or {}
+    for n in settings.get("allow_failed_sizes") or []:
+        row = calibration.get(str(n)) or calibration.get(n) or {}
+        passed = bool(row.get("passed"))
+        checks.append(
+            {
+                "name": f"n{n}_calibration",
+                "status": "pass" if passed else "fail",
+                "detail": (
+                    "baseline calibrated"
+                    if passed
+                    else "baseline failed calibration and was not scored"
+                ),
+            }
+        )
+    for n in sizes_required_to_pass(settings) if settings.get("sizes") else []:
+        row = calibration.get(str(n)) or calibration.get(n) or {}
+        passed = bool(row.get("passed")) and row.get("w_inh") is not None
+        checks.append(
+            {
+                "name": f"n{n}_calibration",
+                "status": "pass" if passed else "fail",
+                "detail": "scored size calibrated" if passed else "scored size did not calibrate",
+            }
+        )
+
     larger_win = any(not item.startswith("n256:") for item in direction_wins + memory_wins)
     if report.get("status") == "stopped_calibration":
         size_detail = "calibration did not restore the healthy firing band"
@@ -563,6 +628,14 @@ def render_scaling_markdown(report: dict[str, Any]) -> str:
                     )
                 )
             lines.append("")
+    skipped = report.get("skipped_sizes") or {}
+    if skipped:
+        lines.extend(["## Skipped sizes", ""])
+        for n_key, row in skipped.items():
+            lines.append(
+                f"- N = {n_key}: `{row.get('reason')}`; Task A/B were not scored"
+            )
+        lines.append("")
     for n_key, block in (report.get("sizes") or {}).items():
         lines.extend(
             [
@@ -697,18 +770,22 @@ def run_video_scaling_from_pulses(
     inhibition = choose_inhibition(calibration, settings)
     frac_exc = base_frac
     frac_fallback_used = False
-    required_sizes = sizes_requiring_calibration(settings)
-    calibration_failed = any(
-        inhibition["w_inh_by_n"].get(str(n)) is None for n in required_sizes
-    )
+    calibration_failed = bool(missing_required_calibrations(inhibition, calibration, settings))
     if calibration_failed:
         calibration = _calibrate(float(settings["frac_exc_fallback"]))
         inhibition = choose_inhibition(calibration, settings)
         frac_exc = float(settings["frac_exc_fallback"])
         frac_fallback_used = True
-        calibration_failed = any(
-            inhibition["w_inh_by_n"].get(str(n)) is None for n in required_sizes
-        )
+        calibration_failed = bool(missing_required_calibrations(inhibition, calibration, settings))
+    skipped_sizes = {}
+    for n in sizes_requiring_calibration(settings):
+        row = calibration.get(int(n)) or {}
+        if int(n) not in sizes_to_score(settings) or row.get("w_inh") is None:
+            skipped_sizes[str(n)] = {
+                "reason": "calibration_failed" if row.get("w_inh") is None else "not_scored",
+                "passed": bool(row.get("passed")),
+                "w_inh": row.get("w_inh"),
+            }
     if calibration_failed:
         elapsed = time.time() - started
         report = {
@@ -721,6 +798,7 @@ def run_video_scaling_from_pulses(
             "inhibition": inhibition,
             "frac_exc": frac_exc,
             "frac_fallback_used": frac_fallback_used,
+            "skipped_sizes": skipped_sizes,
             "sizes": {},
             "task_b_balance": (protocol_extra or {}).get("task_b_balance", {}),
             "seconds": float(elapsed),
@@ -732,14 +810,10 @@ def run_video_scaling_from_pulses(
         return report
 
     if inhibition.get("shared_w_inh") is not None:
-        for n in required_sizes:
+        for n in sizes_to_score(settings):
             inhibition["w_inh_by_n"][str(n)] = float(inhibition["shared_w_inh"])
 
-    missing = [
-        n
-        for n in required_sizes
-        if inhibition["w_inh_by_n"].get(str(n)) is None or int(n) not in calibration
-    ]
+    missing = missing_required_calibrations(inhibition, calibration, settings)
     if missing:
         elapsed = time.time() - started
         report = {
@@ -752,6 +826,7 @@ def run_video_scaling_from_pulses(
             "inhibition": inhibition,
             "frac_exc": frac_exc,
             "frac_fallback_used": frac_fallback_used,
+            "skipped_sizes": skipped_sizes,
             "sizes": {},
             "task_b_balance": (protocol_extra or {}).get("task_b_balance", {}),
             "seconds": float(elapsed),
@@ -786,9 +861,20 @@ def run_video_scaling_from_pulses(
         metadata={"git_commit": commit},
     )
     size_reports: dict[str, Any] = {}
+    score_sizes = set(sizes_to_score(settings))
     for size in settings["sizes"]:
         n = int(size["n_neurons"])
-        w_inh = float(inhibition["w_inh_by_n"][str(n)])
+        if n not in score_sizes:
+            continue
+        chosen = inhibition["w_inh_by_n"].get(str(n))
+        if chosen is None:
+            skipped_sizes[str(n)] = {
+                "reason": "calibration_failed",
+                "passed": False,
+                "w_inh": None,
+            }
+            continue
+        w_inh = float(chosen)
         sheet = apply_sheet(
             config,
             size,
@@ -880,6 +966,7 @@ def run_video_scaling_from_pulses(
         "inhibition": inhibition,
         "frac_exc": frac_exc,
         "frac_fallback_used": frac_fallback_used,
+        "skipped_sizes": skipped_sizes,
         "smoke": smoke,
         "sizes": size_reports,
         "task_b_balance": (protocol_extra or {}).get("task_b_balance", {}),
