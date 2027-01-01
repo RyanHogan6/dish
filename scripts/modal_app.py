@@ -671,6 +671,19 @@ def _require_round3a_data() -> dict[str, bool]:
     }
 
 
+def _require_round3a_2x2_data() -> dict[str, bool]:
+    status = _require_round3a_data()
+    carry_path = Path(VOLUME_MOUNT) / "results" / "round3" / "round3a_carry.json"
+    if not carry_path.is_file():
+        raise FileNotFoundError(
+            "Modal volume is missing results/round3/round3a_carry.json required to reuse "
+            "the 2 completed k=64 cells for Round 3a 2x2:\n"
+            + str(carry_path)
+        )
+    status["round3a_carry_present"] = True
+    return status
+
+
 def verify_phase0_parity(
     *,
     spike_dir: Path,
@@ -1229,6 +1242,61 @@ def run_round3a() -> dict:
     image=image,
     gpu=str(MODAL_CFG["gpu"]),
     volumes={VOLUME_MOUNT: volume},
+    timeout=int(MODAL_CFG.get("round3a_2x2_timeout_s", 14400)),
+    cpu=float(MODAL_CFG["cpu"]),
+    memory=int(MODAL_CFG.get("round3a_2x2_memory_mb", 32768)),
+)
+def run_round3a_2x2() -> dict:
+    import torch
+
+    from scripts.run_round3a_2x2 import run_round3a_2x2 as run_round3a_2x2_script
+
+    volume.reload()
+    _link_volume()
+    _configure_model_cache()
+    cache_status = _require_round3a_2x2_data()
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available on this Modal worker")
+
+    print(
+        f"Round 3a 2x2 packaging control starting on {torch.cuda.get_device_name(0)} "
+        f"(vits_cached={cache_status['vits_maps_cached']}, "
+        f"convnext_cached={cache_status['convnext_maps_cached']}, "
+        f"r3a_carry={cache_status['round3a_carry_present']})",
+        flush=True,
+    )
+    runtime_cfg = _runtime_config("round3a_2x2.yaml")
+    prev_cwd = os.getcwd()
+    try:
+        os.chdir(REMOTE_ROOT)
+        summary = run_round3a_2x2_script(
+            config_path=runtime_cfg,
+            device="cuda",
+            on_checkpoint=_make_checkpoint_committer("round3a_2x2"),
+        )
+    finally:
+        os.chdir(prev_cwd)
+
+    volume.commit()
+    verdict = summary.get("verdict") or {}
+    gate_path = Path(REMOTE_ROOT) / "results" / "round3" / "GATE3A_2X2.md"
+    summary_path = Path(REMOTE_ROOT) / "results" / "round3" / "round3a_2x2.json"
+    print("Round 3a 2x2 packaging control completed.", flush=True)
+    return {
+        "gpu": torch.cuda.get_device_name(0),
+        "status": summary.get("status", "completed"),
+        "driver": verdict.get("driver"),
+        "completed_units": summary.get("completed_units", 0),
+        "total_units": summary.get("total_units", 0),
+        "gate3a_2x2_written": gate_path.is_file(),
+        "summary_json_written": summary_path.is_file(),
+    }
+
+
+@app.function(
+    image=image,
+    gpu=str(MODAL_CFG["gpu"]),
+    volumes={VOLUME_MOUNT: volume},
     timeout=int(MODAL_CFG.get("round3_memory_timeout_s", MODAL_CFG["timeout_s"])),
     cpu=float(MODAL_CFG["cpu"]),
     memory=int(MODAL_CFG.get("round3_memory_memory_mb", MODAL_CFG["memory_mb"])),
@@ -1363,6 +1431,16 @@ def main(
             notes=[
                 f"Round 3a carry-through is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
                 "Writes results/round3/round3a_carry.json and results/round3/GATE3A.md.",
+            ],
+        )
+        return
+    if action == "round3a_2x2":
+        _spawn_detached(
+            run_round3a_2x2,
+            "run_round3a_2x2",
+            notes=[
+                f"Round 3a 2x2 packaging control is running on Modal. Follow logs with: modal app logs {MODAL_CFG['app_name']}",
+                "Reuses 2 completed k=64 cells from results/round3/round3a_carry.json and writes results/round3/round3a_2x2.json and results/round3/GATE3A_2X2.md.",
             ],
         )
         return
