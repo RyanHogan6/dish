@@ -646,8 +646,65 @@ def score_readout(
 
 
 def no_dish_final_frame_features(video_pulses: np.ndarray) -> np.ndarray:
+    """Current-frame no-dish features: last video frame only.
+
+    `video_pulses` is `(n_clips, n_video_frames, n_pulse_frames, n_sites)`.
+    Earlier video frames are dropped. This is the published no-dish control.
+    """
     arr = np.asarray(video_pulses, dtype=np.float32)
+    if arr.ndim != 4:
+        raise ValueError(f"Expected (n, video_frames, pulse_frames, sites), got {arr.shape}")
     return arr[:, -1, :, :].reshape(arr.shape[0], -1)
+
+
+def no_dish_last_k_frame_features(video_pulses: np.ndarray, k: int) -> np.ndarray:
+    """No-dish features from the last `k` video frames, concatenated.
+
+    If the clip has fewer than `k` video frames, every available frame is used.
+    `k=1` matches `no_dish_final_frame_features`.
+    """
+    arr = np.asarray(video_pulses, dtype=np.float32)
+    if arr.ndim != 4:
+        raise ValueError(f"Expected (n, video_frames, pulse_frames, sites), got {arr.shape}")
+    window = int(k)
+    if window < 1:
+        raise ValueError(f"k must be >= 1, got {k}")
+    used = min(window, int(arr.shape[1]))
+    return arr[:, -used:, :, :].reshape(arr.shape[0], -1)
+
+
+def no_dish_leaky_pad_features(
+    video_pulses: np.ndarray,
+    leak_keep: float = 0.5,
+) -> np.ndarray:
+    """Simple leaky running average per pad across the clip.
+
+    Pulse frames inside each video frame are averaged per pad. The leak then
+    runs across video frames:
+
+        s[0] = x[0]
+        s[t] = leak_keep * s[t-1] + (1 - leak_keep) * x[t]
+
+    Features are the leaky state after every video frame, flattened.
+    `leak_keep` is the weight kept from the previous video frame.
+    """
+    arr = np.asarray(video_pulses, dtype=np.float32)
+    if arr.ndim != 4:
+        raise ValueError(f"Expected (n, video_frames, pulse_frames, sites), got {arr.shape}")
+    keep = float(leak_keep)
+    if not 0.0 <= keep < 1.0:
+        raise ValueError(f"leak_keep must be in [0, 1), got {leak_keep}")
+    frame_means = arr.mean(axis=2)
+    leaky = np.empty_like(frame_means)
+    leaky[:, 0, :] = frame_means[:, 0, :]
+    for t in range(1, frame_means.shape[1]):
+        leaky[:, t, :] = keep * leaky[:, t - 1, :] + (1.0 - keep) * frame_means[:, t, :]
+    return leaky.reshape(arr.shape[0], -1)
+
+
+def no_dish_window_size(n_video_frames: int, k: int) -> int:
+    """How many video frames a last-k control actually sees."""
+    return min(int(k), int(n_video_frames))
 
 
 def _mean_std(values: list[float]) -> tuple[float, float]:
