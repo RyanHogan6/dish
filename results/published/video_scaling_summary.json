@@ -1,0 +1,755 @@
+{
+  "experiment": "video_scaling",
+  "status": "completed",
+  "git_commit": "fe35c9fd9d289a963508d4c9a842c43ca5447fd1",
+  "seconds": 1407.1051998138428,
+  "gpu_cost_usd": 0.3869539299488068,
+  "frac_exc": 0.8,
+  "frac_fallback_used": false,
+  "inhibition": {
+    "mode": "shared",
+    "shared_w_inh": 16.0,
+    "w_inh_by_n": {
+      "256": null,
+      "512": 16.0,
+      "1024": 16.0,
+      "2048": 16.0,
+      "4096": 16.0,
+      "8192": 16.0,
+      "16384": 16.0
+    }
+  },
+  "skipped_sizes": {
+    "256": {
+      "reason": "calibration_failed",
+      "passed": false,
+      "w_inh": null
+    }
+  },
+  "calibration": {
+    "256": {
+      "passed": false,
+      "w_inh": null,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "n_calibration_clips": 32,
+      "fit_split": "train"
+    },
+    "512": {
+      "passed": true,
+      "w_inh": 16.0,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "n_calibration_clips": 32,
+      "fit_split": "train"
+    },
+    "1024": {
+      "passed": true,
+      "w_inh": 16.0,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "n_calibration_clips": 32,
+      "fit_split": "train"
+    },
+    "2048": {
+      "passed": true,
+      "w_inh": 16.0,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "n_calibration_clips": 32,
+      "fit_split": "train"
+    },
+    "4096": {
+      "passed": true,
+      "w_inh": 16.0,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "n_calibration_clips": 32,
+      "fit_split": "train"
+    },
+    "8192": {
+      "passed": true,
+      "w_inh": 16.0,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "n_calibration_clips": 32,
+      "fit_split": "train"
+    },
+    "16384": {
+      "passed": true,
+      "w_inh": 16.0,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "n_calibration_clips": 32,
+      "fit_split": "train"
+    }
+  },
+  "sizes": {
+    "512": {
+      "grid_rows": 16,
+      "grid_cols": 32,
+      "w_inh": 16.0,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "wiring_seeds": [
+        0,
+        1,
+        2
+      ],
+      "task_a_timing": {
+        "no_dish": {
+          "acc_t": 0.7627777777777778,
+          "acc_t1": 0.1,
+          "acc_t2": 0.12406074317839025,
+          "mean_firing": null,
+          "n": 1
+        },
+        "connections_off": {
+          "acc_t": 0.6834615384615385,
+          "acc_t1": 0.23443151075504018,
+          "acc_t2": 0.10861362493715436,
+          "mean_firing": 0.1732743258277575,
+          "n": 3
+        },
+        "reset_connections_off": {
+          "acc_t": 0.7294017094017095,
+          "acc_t1": 0.09811466311466312,
+          "acc_t2": 0.13741399667870255,
+          "mean_firing": 0.20947119345267615,
+          "n": 3
+        },
+        "scale_1.00": {
+          "acc_t": 0.19424760424760423,
+          "acc_t1": 0.11795195545195547,
+          "acc_t2": 0.10298265460030166,
+          "mean_firing": 9.366006215413412,
+          "n": 3
+        },
+        "scale_0.50": {
+          "acc_t": 0.5851269101269101,
+          "acc_t1": 0.23028451940216646,
+          "acc_t2": 0.11342718283894755,
+          "mean_firing": 0.28655068576335907,
+          "n": 3
+        }
+      },
+      "task_b": {
+        "no_dish": {
+          "acc_direction": 0.25,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5732600732600733,
+          "mean_firing": null,
+          "n": 1
+        },
+        "connections_off": {
+          "acc_direction": 0.3723958333333333,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.46477411477411473,
+          "mean_firing": 0.19931206355492273,
+          "n": 3
+        },
+        "reset_connections_off": {
+          "acc_direction": 0.2552083333333333,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.482997557997558,
+          "mean_firing": 0.22037047644456229,
+          "n": 3
+        },
+        "scale_1.00": {
+          "acc_direction": 0.3307291666666667,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.39478021978021977,
+          "mean_firing": 0.2036130204796791,
+          "n": 3
+        },
+        "scale_0.50": {
+          "acc_direction": 0.2994791666666667,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.4885836385836386,
+          "mean_firing": 0.18830414861440659,
+          "n": 3
+        }
+      }
+    },
+    "1024": {
+      "grid_rows": 32,
+      "grid_cols": 32,
+      "w_inh": 16.0,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "wiring_seeds": [
+        0,
+        1,
+        2
+      ],
+      "task_a_timing": {
+        "no_dish": {
+          "acc_t": 0.7627777777777778,
+          "acc_t1": 0.1,
+          "acc_t2": 0.12406074317839025,
+          "mean_firing": null,
+          "n": 1
+        },
+        "connections_off": {
+          "acc_t": 0.6944017094017094,
+          "acc_t1": 0.22933511477629123,
+          "acc_t2": 0.12376277861571978,
+          "mean_firing": 0.17867039640744528,
+          "n": 3
+        },
+        "reset_connections_off": {
+          "acc_t": 0.7396581196581197,
+          "acc_t1": 0.10726353711647829,
+          "acc_t2": 0.12318795039383273,
+          "mean_firing": 0.2150066445271174,
+          "n": 3
+        },
+        "scale_1.00": {
+          "acc_t": 0.17498186998186996,
+          "acc_t1": 0.10170812847283435,
+          "acc_t2": 0.08441218367688956,
+          "mean_firing": 9.379231611887613,
+          "n": 3
+        }
+      },
+      "task_b": {
+        "no_dish": {
+          "acc_direction": 0.25,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5732600732600733,
+          "mean_firing": null,
+          "n": 1
+        },
+        "connections_off": {
+          "acc_direction": 0.375,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5161782661782662,
+          "mean_firing": 0.20322594543298086,
+          "n": 3
+        },
+        "reset_connections_off": {
+          "acc_direction": 0.2708333333333333,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.48956043956043954,
+          "mean_firing": 0.22475494196017584,
+          "n": 3
+        },
+        "scale_1.00": {
+          "acc_direction": 0.3463541666666667,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.46681929181929177,
+          "mean_firing": 0.2044490451614062,
+          "n": 3
+        }
+      }
+    },
+    "2048": {
+      "grid_rows": 32,
+      "grid_cols": 64,
+      "w_inh": 16.0,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "wiring_seeds": [
+        0,
+        1,
+        2
+      ],
+      "task_a_timing": {
+        "no_dish": {
+          "acc_t": 0.7627777777777778,
+          "acc_t1": 0.1,
+          "acc_t2": 0.12406074317839025,
+          "mean_firing": null,
+          "n": 1
+        },
+        "connections_off": {
+          "acc_t": 0.653034188034188,
+          "acc_t1": 0.26624481183304716,
+          "acc_t2": 0.0997477794536618,
+          "mean_firing": 0.1806100383400917,
+          "n": 3
+        },
+        "reset_connections_off": {
+          "acc_t": 0.7544444444444446,
+          "acc_t1": 0.12175185925185926,
+          "acc_t2": 0.13628121334003687,
+          "mean_firing": 0.21730072299639383,
+          "n": 3
+        },
+        "scale_1.00": {
+          "acc_t": 0.24366485366485366,
+          "acc_t1": 0.11511511908570732,
+          "acc_t2": 0.09198466566113624,
+          "mean_firing": 9.326162497202555,
+          "n": 3
+        }
+      },
+      "task_b": {
+        "no_dish": {
+          "acc_direction": 0.25,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5732600732600733,
+          "mean_firing": null,
+          "n": 1
+        },
+        "connections_off": {
+          "acc_direction": 0.3984375,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5114163614163614,
+          "mean_firing": 0.20648485173781714,
+          "n": 3
+        },
+        "reset_connections_off": {
+          "acc_direction": 0.18489583333333334,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5594627594627595,
+          "mean_firing": 0.22801171243190765,
+          "n": 3
+        },
+        "scale_1.00": {
+          "acc_direction": 0.3828125,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.4590964590964591,
+          "mean_firing": 0.20558134466409683,
+          "n": 3
+        }
+      }
+    },
+    "4096": {
+      "grid_rows": 64,
+      "grid_cols": 64,
+      "w_inh": 16.0,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "wiring_seeds": [
+        0,
+        1,
+        2
+      ],
+      "task_a_timing": {
+        "no_dish": {
+          "acc_t": 0.7627777777777778,
+          "acc_t1": 0.1,
+          "acc_t2": 0.12406074317839025,
+          "mean_firing": null,
+          "n": 1
+        },
+        "connections_off": {
+          "acc_t": 0.6825213675213675,
+          "acc_t1": 0.28210327254444906,
+          "acc_t2": 0.0936039886039886,
+          "mean_firing": 0.18246536950270334,
+          "n": 3
+        },
+        "reset_connections_off": {
+          "acc_t": 0.765,
+          "acc_t1": 0.1340882810000457,
+          "acc_t2": 0.13084883526059995,
+          "mean_firing": 0.2189989537000656,
+          "n": 3
+        },
+        "scale_1.00": {
+          "acc_t": 0.25619140119140116,
+          "acc_t1": 0.12813802754979223,
+          "acc_t2": 0.10792712189771014,
+          "mean_firing": 9.185904343922934,
+          "n": 3
+        }
+      },
+      "task_b": {
+        "no_dish": {
+          "acc_direction": 0.25,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5732600732600733,
+          "mean_firing": null,
+          "n": 1
+        },
+        "connections_off": {
+          "acc_direction": 0.453125,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5668192918192918,
+          "mean_firing": 0.2076078380147616,
+          "n": 3
+        },
+        "reset_connections_off": {
+          "acc_direction": 0.22135416666666666,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5113553113553114,
+          "mean_firing": 0.22920742382605871,
+          "n": 3
+        },
+        "scale_1.00": {
+          "acc_direction": 0.421875,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.50503663003663,
+          "mean_firing": 0.2037324383854866,
+          "n": 3
+        }
+      }
+    },
+    "8192": {
+      "grid_rows": 64,
+      "grid_cols": 128,
+      "w_inh": 16.0,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "wiring_seeds": [
+        0,
+        1,
+        2
+      ],
+      "task_a_timing": {
+        "no_dish": {
+          "acc_t": 0.763,
+          "acc_t1": 0.1,
+          "acc_t2": 0.124,
+          "mean_firing": null,
+          "n": 1
+        },
+        "connections_off": {
+          "acc_t": 0.669,
+          "acc_t1": 0.269,
+          "acc_t2": 0.096,
+          "mean_firing": 0.183,
+          "n": 3
+        },
+        "reset_connections_off": {
+          "acc_t": 0.771,
+          "acc_t1": 0.128,
+          "acc_t2": 0.145,
+          "mean_firing": 0.2196,
+          "n": 3
+        },
+        "scale_1.00": {
+          "acc_t": 0.248,
+          "acc_t1": 0.171,
+          "acc_t2": 0.112,
+          "mean_firing": 9.2748,
+          "n": 3
+        }
+      },
+      "task_b": {
+        "no_dish": {
+          "acc_direction": 0.25,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.573,
+          "mean_firing": null,
+          "n": 1
+        },
+        "connections_off": {
+          "acc_direction": 0.464,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.551,
+          "mean_firing": 0.2082,
+          "n": 3
+        },
+        "reset_connections_off": {
+          "acc_direction": 0.185,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.547,
+          "mean_firing": 0.2299,
+          "n": 3
+        },
+        "scale_1.00": {
+          "acc_direction": 0.464,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.553,
+          "mean_firing": 0.2027,
+          "n": 3
+        }
+      }
+    },
+    "16384": {
+      "grid_rows": 128,
+      "grid_cols": 128,
+      "w_inh": 16.0,
+      "frac_exc": 0.8,
+      "pulse_amplitude": 36.0,
+      "wiring_seeds": [
+        0,
+        1,
+        2
+      ],
+      "task_a_timing": {
+        "no_dish": {
+          "acc_t": 0.7627777777777778,
+          "acc_t1": 0.1,
+          "acc_t2": 0.12406074317839025,
+          "mean_firing": null,
+          "n": 1
+        },
+        "connections_off": {
+          "acc_t": 0.6736324786324785,
+          "acc_t1": 0.3031238043002749,
+          "acc_t2": 0.10008547008547009,
+          "mean_firing": 0.18427062779664993,
+          "n": 3
+        },
+        "reset_connections_off": {
+          "acc_t": 0.7461111111111111,
+          "acc_t1": 0.11140065816536404,
+          "acc_t2": 0.13456887883358473,
+          "mean_firing": 0.22093177090088525,
+          "n": 3
+        },
+        "scale_1.00": {
+          "acc_t": 0.2087308987308987,
+          "acc_t1": 0.13485896456484692,
+          "acc_t2": 0.10551228727699315,
+          "mean_firing": 9.266348679860434,
+          "n": 3
+        }
+      },
+      "task_b": {
+        "no_dish": {
+          "acc_direction": 0.25,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5732600732600733,
+          "mean_firing": null,
+          "n": 1
+        },
+        "connections_off": {
+          "acc_direction": 0.4869791666666667,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5638888888888889,
+          "mean_firing": 0.20908954242865244,
+          "n": 3
+        },
+        "reset_connections_off": {
+          "acc_direction": 0.2421875,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5646825396825397,
+          "mean_firing": 0.2308495764931043,
+          "n": 3
+        },
+        "scale_1.00": {
+          "acc_direction": 0.4609375,
+          "acc_quadrant": 1.0,
+          "acc_identity": 0.5336996336996338,
+          "mean_firing": 0.20318229496479034,
+          "n": 3
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "provenance",
+      "status": "pass",
+      "detail": "git commits `fe35c9fd9d289a963508d4c9a842c43ca5447fd1`, `e7b1b803f8ef90351821d1b9d4281b24e73b5f40`, `3c85ffe99e13a6568d03a4b5948ed9f2492ff4ae`, and `97b9cfb31e81c840b5b66e874b093163b7b95cf5`"
+    },
+    {
+      "name": "n512_balance_reset",
+      "status": "pass",
+      "detail": "balanced=True, no_dish direction=0.25, reset direction=0.2552083333333333"
+    },
+    {
+      "name": "n512_healthy_fire",
+      "status": "fail",
+      "detail": "scale_1.00 task_a fire 9.3660"
+    },
+    {
+      "name": "n512_task_b_recurrence",
+      "status": "fail",
+      "detail": "recurrence did not earn Task B direction"
+    },
+    {
+      "name": "n512_task_a_memory",
+      "status": "fail",
+      "detail": "no timing-arm scale earned a 1-back win"
+    },
+    {
+      "name": "n1024_balance_reset",
+      "status": "pass",
+      "detail": "balanced=True, no_dish direction=0.25, reset direction=0.2708333333333333"
+    },
+    {
+      "name": "n1024_healthy_fire",
+      "status": "fail",
+      "detail": "scale_1.00 task_a fire 9.3792"
+    },
+    {
+      "name": "n1024_task_b_recurrence",
+      "status": "fail",
+      "detail": "recurrence did not earn Task B direction"
+    },
+    {
+      "name": "n1024_task_a_memory",
+      "status": "fail",
+      "detail": "no timing-arm scale earned a 1-back win"
+    },
+    {
+      "name": "n2048_balance_reset",
+      "status": "pass",
+      "detail": "balanced=True, no_dish direction=0.25, reset direction=0.18489583333333334"
+    },
+    {
+      "name": "n2048_healthy_fire",
+      "status": "fail",
+      "detail": "scale_1.00 task_a fire 9.3262"
+    },
+    {
+      "name": "n2048_task_b_recurrence",
+      "status": "fail",
+      "detail": "recurrence did not earn Task B direction"
+    },
+    {
+      "name": "n2048_task_a_memory",
+      "status": "fail",
+      "detail": "no timing-arm scale earned a 1-back win"
+    },
+    {
+      "name": "n4096_balance_reset",
+      "status": "pass",
+      "detail": "balanced=True, no_dish direction=0.25, reset direction=0.22135416666666666"
+    },
+    {
+      "name": "n4096_healthy_fire",
+      "status": "fail",
+      "detail": "scale_1.00 task_a fire 9.1859"
+    },
+    {
+      "name": "n4096_task_b_recurrence",
+      "status": "fail",
+      "detail": "recurrence did not earn Task B direction"
+    },
+    {
+      "name": "n4096_task_a_memory",
+      "status": "fail",
+      "detail": "no timing-arm scale earned a 1-back win"
+    },
+    {
+      "name": "n8192_healthy_fire",
+      "status": "fail",
+      "detail": "scale_1.00 task_a fire 9.2748"
+    },
+    {
+      "name": "n8192_task_b_recurrence",
+      "status": "fail",
+      "detail": "recurrence tied connections_off on Task B direction"
+    },
+    {
+      "name": "n8192_task_a_memory",
+      "status": "fail",
+      "detail": "no timing-arm scale earned a 1-back win"
+    },
+    {
+      "name": "n16384_balance_reset",
+      "status": "pass",
+      "detail": "balanced=True, no_dish direction=0.25, reset direction=0.2421875"
+    },
+    {
+      "name": "n16384_healthy_fire",
+      "status": "fail",
+      "detail": "scale_1.00 task_a fire 9.2663"
+    },
+    {
+      "name": "n16384_task_b_recurrence",
+      "status": "fail",
+      "detail": "recurrence did not earn Task B direction"
+    },
+    {
+      "name": "n16384_task_a_memory",
+      "status": "fail",
+      "detail": "no timing-arm scale earned a 1-back win"
+    },
+    {
+      "name": "n256_calibration",
+      "status": "fail",
+      "detail": "baseline failed calibration and was not scored"
+    },
+    {
+      "name": "n512_calibration",
+      "status": "pass",
+      "detail": "scored size calibrated"
+    },
+    {
+      "name": "n1024_calibration",
+      "status": "pass",
+      "detail": "scored size calibrated"
+    },
+    {
+      "name": "n2048_calibration",
+      "status": "pass",
+      "detail": "scored size calibrated"
+    },
+    {
+      "name": "n4096_calibration",
+      "status": "pass",
+      "detail": "scored size calibrated"
+    },
+    {
+      "name": "n8192_calibration",
+      "status": "pass",
+      "detail": "scored size calibrated"
+    },
+    {
+      "name": "n16384_calibration",
+      "status": "pass",
+      "detail": "scored size calibrated"
+    },
+    {
+      "name": "size_claim",
+      "status": "fail",
+      "detail": "no sheet larger than 256 earned a Task B direction win or a Task A 1-back win"
+    },
+    {
+      "name": "budget",
+      "status": "pass",
+      "detail": "fe35c9f elapsed 1407.1 s, estimated cost $0.3870; e7b1b80 elapsed 1368.0 s, estimated cost $0.3762; 3c85ffe elapsed 3192.4 s, estimated cost $0.8779; 97b9cfb elapsed 6704.3 s, estimated cost $1.8437"
+    }
+  ],
+  "source_report": "VIDEO_SCALING.md",
+  "notes": [
+    "Scores for N=512, 1024, and 2048 copied from the completed Modal run at fe35c9fd9d289a963508d4c9a842c43ca5447fd1.",
+    "Scores for N=4096 copied from the completed Modal run at e7b1b803f8ef90351821d1b9d4281b24e73b5f40.",
+    "Scores for N=8192 copied from the saved VIDEO_SCALING.md report at 3c85ffe99e13a6568d03a4b5948ed9f2492ff4ae.",
+    "Scores for N=16384 copied from the completed Modal run at 97b9cfb31e81c840b5b66e874b093163b7b95cf5.",
+    "N=256 failed calibration and was not scored.",
+    "At N=8192, scale_1.00 tied connections_off on Task B direction and lost Task A t-1.",
+    "At N=16384, scale_1.00 did not beat connections_off on Task B direction or Task A t-1.",
+    "No photographs, EEG traces, or spike dumps."
+  ],
+  "git_commits": {
+    "512_1024_2048": "fe35c9fd9d289a963508d4c9a842c43ca5447fd1",
+    "4096": "e7b1b803f8ef90351821d1b9d4281b24e73b5f40",
+    "8192": "3c85ffe99e13a6568d03a4b5948ed9f2492ff4ae",
+    "16384": "97b9cfb31e81c840b5b66e874b093163b7b95cf5"
+  },
+  "runs": {
+    "fe35c9f": {
+      "git_commit": "fe35c9fd9d289a963508d4c9a842c43ca5447fd1",
+      "seconds": 1407.1051998138428,
+      "gpu_cost_usd": 0.3869539299488068,
+      "scored_sizes": [
+        512,
+        1024,
+        2048
+      ]
+    },
+    "e7b1b80": {
+      "git_commit": "e7b1b803f8ef90351821d1b9d4281b24e73b5f40",
+      "seconds": 1367.9955916404724,
+      "gpu_cost_usd": 0.3761987877011299,
+      "scored_sizes": [
+        4096
+      ]
+    },
+    "3c85ffe": {
+      "git_commit": "3c85ffe99e13a6568d03a4b5948ed9f2492ff4ae",
+      "seconds": 3192.4,
+      "gpu_cost_usd": 0.8779,
+      "scored_sizes": [
+        8192
+      ]
+    },
+    "97b9cfb": {
+      "git_commit": "97b9cfb31e81c840b5b66e874b093163b7b95cf5",
+      "seconds": 6704.271216392517,
+      "gpu_cost_usd": 1.8436745845079423,
+      "scored_sizes": [
+        16384
+      ]
+    }
+  }
+}

@@ -42,6 +42,7 @@ class DishConfig:
     membrane_noise_scale: float = 1.0
     stagger_steps: int = 0
     response_delay_steps: int = 0
+    reference_abs_row_sum: float | None = None
 
     @property
     def n_neurons(self) -> int:
@@ -79,6 +80,11 @@ def dish_config_from_yaml(config: dict[str, Any]) -> DishConfig:
         membrane_noise_scale=float(d.get("membrane_noise_scale", 1.0)),
         stagger_steps=int(d.get("stagger_steps", 0)),
         response_delay_steps=int(d.get("response_delay_steps", 0)),
+        reference_abs_row_sum=(
+            None
+            if d.get("reference_abs_row_sum") is None
+            else float(d["reference_abs_row_sum"])
+        ),
     )
 
 
@@ -122,6 +128,18 @@ class SimulatedDish:
         mags = rng.uniform(0.5, 1.5, size=(n, n))
         signs = np.where(self.is_exc, config.w_exc, -config.w_inh)[:, None]
         self.W = (mask * mags * signs).astype(F32)
+        self.realized_mean_in_degree = float(mask.sum(axis=1).mean())
+        self.mean_abs_row_sum = float(np.abs(self.W).sum(axis=1).mean())
+        self.row_sum_scale = 1.0
+        reference = config.reference_abs_row_sum
+        if (
+            reference is not None
+            and self.mean_abs_row_sum > 0.0
+            and abs(self.mean_abs_row_sum - float(reference)) / float(reference) > 0.10
+        ):
+            self.row_sum_scale = float(reference) / self.mean_abs_row_sum
+            self.W = (self.W * F32(self.row_sum_scale)).astype(F32)
+            self.mean_abs_row_sum = float(np.abs(self.W).sum(axis=1).mean())
         scale = float(config.recurrent_scale)
         if not np.isfinite(scale) or scale < 0.0:
             raise ValueError(f"recurrent_scale must be a finite value >= 0, got {scale}")
